@@ -24,7 +24,7 @@ const FORM_ENDPOINT = "";
     vehicle.value = year.value ? parts.join(" ") : "";
     sub.textContent = year.value
       ? `Need a key for your ${parts.join(" ")}? Tell us where the car is and we text you a price.`
-      : "Tell us what you need. We text you back with a price, usually within the hour.";
+      : "Tell us what you need. We text you back with a price.";
   }
   [make, model, year].forEach(s => s.addEventListener("change", syncVehicle));
   document.getElementById("reset").addEventListener("click", () => { typedByHand = false; syncVehicle(); });
@@ -65,7 +65,7 @@ const FORM_ENDPOINT = "";
     const a = document.createElement("a");
     a.className = "quicklead";
     a.href = "#quote";
-    a.innerHTML = "<strong>Need one of these made?</strong> We come to you. Get a price &darr;";
+    a.innerHTML = "<span><strong>Need one of these made?</strong> We come to you.</span>";
     count.after(a);
   }).observe(results, { childList: true });
 })();

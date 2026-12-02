@@ -2,30 +2,58 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Keyify - Car Key Check and Mobile Locksmith, Mississauga</title>
-  <meta name="description" content="Free car key lookup: find the key, chip and FCC ID your car uses. Then get a key made by a mobile locksmith in Mississauga and the GTA.">
-  <meta name="theme-color" content="#0f1b2d">
+  <meta name="description" content="Free car key lookup: see the key, chip and FCC ID your car uses. Then a mobile locksmith makes it at your car in Mississauga and the GTA.">
+  <meta name="theme-color" content="#050505">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="images/hero/key-exploded.jpg">
   <link rel="stylesheet" href="style.css?v=40">
 </head>
 <body>
-  <div class="topbar">
-    <a class="brand" href="./" aria-label="Keyify home">
-      <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 12h10M18 12v3.5M21 12v2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-      Keyify
-    </a>
-    <a class="topcall" href="#quote">Get a quote</a>
-  </div>
+  <section class="hero" aria-labelledby="hero-title">
+    <nav class="nav">
+      <a class="logo" href="./"><i aria-hidden="true"></i>Keyify</a>
+      <div class="navlinks">
+        <a href="#check">Key check</a>
+        <a href="#services">Services</a>
+        <a class="navcta" href="#quote">Get a price</a>
+      </div>
+    </nav>
 
-  <header class="hero">
-    <p class="hero-kicker">Mobile car keys &middot; Mississauga &amp; GTA</p>
-    <h1>Lost your car key? Find out what you need in 10 seconds.</h1>
-    <p class="hero-sub">Free key lookup for thousands of cars. Then a mobile locksmith comes to you to cut and program it.</p>
-  </header>
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <h1 id="hero-title">Every part of your key, sorted.</h1>
+        <p class="hero-lede">Find the exact key, chip and remote your car takes. Then a mobile locksmith cuts and programs it at your car, anywhere in Mississauga and the GTA.</p>
+        <div class="hero-actions">
+          <a class="btn btn-accent" href="#check">Check my key</a>
+          <a class="btn btn-ghost" href="#quote">Get a price</a>
+        </div>
+        <p class="hero-hint">Tap a part of the key to see what it does.</p>
+      </div>
+
+      <!-- Hero media. Shows the still now. When a video is ready, set HERO_VIDEO in hero.js:
+           it plays once, then the page rests on the same exploded still with its labels. -->
+      <div class="stage" id="stage">
+        <div class="stage-frame">
+        <img class="stage-still" src="images/hero/key-exploded.jpg" alt="A car smart key taken apart: front shell, button pad, circuit board, battery, emergency blade, rear shell and badge" width="1672" height="941">
+        <div class="layers" id="layers" aria-hidden="true"></div>
+        <div class="spots" id="spots"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="partinfo" id="partinfo" aria-live="polite">
+      <p class="partinfo-name" id="partinfo-name">Circuit board and chip</p>
+      <p class="partinfo-text" id="partinfo-text">The remote and the transponder chip. This is the part that gets programmed to your car, and why the FCC ID and chip type matter.</p>
+    </div>
+  </section>
 
   <main>
-    <section class="search checker" aria-label="Key lookup">
-      <h2 class="checker-title">Check your key</h2>
+    <section class="checker search" id="check" aria-labelledby="check-title">
+      <h2 id="check-title">Check your key</h2>
       <div class="fields">
         <div class="field">
           <label for="make">Make</label>
@@ -45,9 +73,7 @@
         <label for="partq" class="sr-only">Part number, FCC ID or board code</label>
         <input id="partq" type="search" placeholder="e.g. 8990H-AQ010 or 2110" autocomplete="off">
       </details>
-      <ul class="trust">
-        <li>Free</li><li>No sign-up</li><li>We come to you</li>
-      </ul>
+      <p class="checker-note">Free, no sign-up. 6,200 key listings across 37 makes.</p>
     </section>
 
     <div class="resetrow">
@@ -57,8 +83,10 @@
     <section id="results" aria-live="polite"></section>
 
     <section id="quote" class="quote" aria-labelledby="quote-title">
-      <h2 id="quote-title">Get this key made</h2>
-      <p class="quote-sub" id="quote-sub">Tell us what you need. We text you back with a price, usually within the hour.</p>
+      <div class="quote-head">
+        <h2 id="quote-title">Get this key made</h2>
+        <p class="quote-sub" id="quote-sub">Tell us what you need. We text you back with a price.</p>
+      </div>
       <form id="leadform" name="lead" novalidate>
         <fieldset class="chips">
           <legend>What do you need?</legend>
@@ -66,30 +94,33 @@
           <label><input type="radio" name="service" value="Lost all keys"><span>Lost all keys</span></label>
           <label><input type="radio" name="service" value="Locked out"><span>Locked out</span></label>
           <label><input type="radio" name="service" value="Program a key I bought"><span>Program a key I bought</span></label>
+          <label><input type="radio" name="service" value="Shell or battery"><span>New shell or battery</span></label>
           <label><input type="radio" name="service" value="Something else"><span>Something else</span></label>
         </fieldset>
-        <div class="field">
-          <label for="lead-vehicle">Vehicle</label>
-          <input id="lead-vehicle" name="vehicle" type="text" placeholder="e.g. 2017 Honda Civic" autocomplete="off" required>
-        </div>
-        <div class="field">
-          <label for="lead-area">Where is the car?</label>
-          <input id="lead-area" name="area" type="text" placeholder="City or postal code" autocomplete="postal-code" required>
-        </div>
-        <div class="field">
-          <label for="lead-phone">Your phone number</label>
-          <input id="lead-phone" name="phone" type="tel" placeholder="We text you the price" autocomplete="tel" required>
-        </div>
-        <div class="field">
-          <label for="lead-notes">Anything else? <span class="opt">(optional)</span></label>
-          <textarea id="lead-notes" name="notes" rows="2" placeholder="e.g. push-to-start, need it today"></textarea>
+        <div class="formgrid">
+          <div class="field">
+            <label for="lead-vehicle">Vehicle</label>
+            <input id="lead-vehicle" name="vehicle" type="text" placeholder="e.g. 2017 Honda Civic" autocomplete="off" required>
+          </div>
+          <div class="field">
+            <label for="lead-area">Where is the car?</label>
+            <input id="lead-area" name="area" type="text" placeholder="City or postal code" autocomplete="postal-code" required>
+          </div>
+          <div class="field">
+            <label for="lead-phone">Your phone number</label>
+            <input id="lead-phone" name="phone" type="tel" placeholder="We text you the price" autocomplete="tel" required>
+          </div>
+          <div class="field">
+            <label for="lead-notes">Anything else? <span class="opt">(optional)</span></label>
+            <input id="lead-notes" name="notes" type="text" placeholder="e.g. push-to-start, need it today">
+          </div>
         </div>
         <p class="formerror" id="lead-error" hidden></p>
-        <button type="submit" class="cta">Get my price</button>
-        <p class="fineprint">No spam. Your number is only used to reply about this job.</p>
+        <button type="submit" class="btn btn-accent btn-wide">Get my price</button>
+        <p class="fineprint">Your number is only used to reply about this job.</p>
       </form>
       <div class="thanks" id="lead-thanks" hidden>
-        <h3>Got it, thanks!</h3>
+        <h3>Got it, thanks.</h3>
         <p>We will text you a price shortly.</p>
       </div>
     </section>
@@ -98,18 +129,20 @@
       <h2 id="how-title">How it works</h2>
       <ol class="steps">
         <li><strong>Check your key.</strong> Pick your car above and see the exact key, chip and remote it uses.</li>
-        <li><strong>Ask for a price.</strong> Tell us where the car is. We text you a price, no surprises.</li>
-        <li><strong>We come to you.</strong> A mobile locksmith cuts and programs the key on the spot.</li>
+        <li><strong>Ask for a price.</strong> Tell us where the car is. We text you a price before anything is booked.</li>
+        <li><strong>We come to you.</strong> The key is cut and programmed at your car. No tow, no dealer.</li>
       </ol>
     </section>
 
-    <section class="services" aria-labelledby="svc-title">
+    <section class="services" id="services" aria-labelledby="svc-title">
       <h2 id="svc-title">What we do</h2>
       <div class="svc-grid">
         <div class="svc"><h3>Spare keys</h3><p>A second key or fob, cut and programmed.</p></div>
-        <div class="svc"><h3>Lost all keys</h3><p>No key left? We make a new one at the car.</p></div>
-        <div class="svc"><h3>Lockouts</h3><p>Locked out of your car? We get you back in.</p></div>
-        <div class="svc"><h3>Programming</h3><p>Bought a fob online? We program it for you.</p></div>
+        <div class="svc"><h3>Lost all keys</h3><p>No key left? A new one made at the car.</p></div>
+        <div class="svc"><h3>Lockouts</h3><p>Locked out? We get you back in.</p></div>
+        <div class="svc"><h3>Programming</h3><p>Bought a fob online? We program it.</p></div>
+        <div class="svc"><h3>Shells and batteries</h3><p>Cracked case or dead fob? Often a quick fix.</p></div>
+        <div class="svc"><h3>Emergency blades</h3><p>The hidden metal key, cut to your lock.</p></div>
       </div>
     </section>
 
@@ -120,7 +153,7 @@
   </main>
 
   <footer class="foot">
-    <p><strong>Keyify</strong> &middot; Mobile car keys in Mississauga, Brampton, Oakville, Toronto and nearby.</p>
+    <p><strong>Keyify</strong> · Mobile car keys in Mississauga, Brampton, Oakville, Toronto and nearby.</p>
   </footer>
 
   <!-- The ?v= number stops GitHub Pages serving an old cached copy.
@@ -144,5 +177,6 @@
   <script src="group.js?v=40"></script>
   <script src="script.js?v=40"></script>
   <script src="lead.js?v=40"></script>
+  <script src="hero.js?v=40"></script>
 </body>
 </html>
