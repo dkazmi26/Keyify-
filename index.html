@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Keyify - Car Key Check and Mobile Locksmith, Mississauga</title>
   <meta name="description" content="Free car key lookup: see the key, chip and FCC ID your car uses. Then a mobile locksmith makes it at your car in Mississauga and the GTA.">
-  <meta name="theme-color" content="#050505">
+  <meta name="theme-color" content="#000000">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="preload" as="image" href="images/hero/key-exploded.jpg">
+  <link rel="preload" as="image" href="images/hero/key-closed.jpg?v=40">
   <link rel="stylesheet" href="style.css?v=40">
 </head>
 <body>
@@ -24,58 +24,45 @@
     </nav>
 
     <div class="hero-grid">
-      <div class="hero-copy">
-        <h1 id="hero-title">Every part of your key, sorted.</h1>
-        <p class="hero-lede">Find the exact key, chip and remote your car takes. Then a mobile locksmith cuts and programs it at your car, anywhere in Mississauga and the GTA.</p>
-        <div class="hero-actions">
-          <a class="btn btn-accent" href="#check">Check my key</a>
-          <a class="btn btn-ghost" href="#quote">Get a price</a>
-        </div>
-        <p class="hero-hint">Tap a part of the key to see what it does.</p>
-      </div>
+      <h1 id="hero-title">Know your key before anyone quotes you.</h1>
 
-      <!-- Hero media. Shows the still now. When a video is ready, set HERO_VIDEO in hero.js:
-           it plays once, then the page rests on the same exploded still with its labels. -->
-      <div class="stage" id="stage">
-        <div class="stage-frame">
-        <img class="stage-still" src="images/hero/key-exploded.jpg" alt="A car smart key taken apart: front shell, button pad, circuit board, battery, emergency blade, rear shell and badge" width="1672" height="941">
-        <div class="layers" id="layers" aria-hidden="true"></div>
-        <div class="spots" id="spots"></div>
-        </div>
-      </div>
-    </div>
+      <!-- The key comes apart once when the page opens, then stays apart. Tap to replay.
+           To swap the video, replace images/hero/key-apart.mp4 (portrait, about 600 x 810). -->
+      <figure class="keyvid" id="keyvid">
+        <video id="keyvideo" src="images/hero/key-apart.mp4?v=40" poster="images/hero/key-closed.jpg?v=40" muted playsinline preload="auto" aria-label="A car smart key coming apart into its parts"></video>
+        <button type="button" class="replay" id="replay" hidden>Replay</button>
+      </figure>
 
-    <div class="partinfo" id="partinfo" aria-live="polite">
-      <p class="partinfo-name" id="partinfo-name">Circuit board and chip</p>
-      <p class="partinfo-text" id="partinfo-text">The remote and the transponder chip. This is the part that gets programmed to your car, and why the FCC ID and chip type matter.</p>
+      <div class="hero-main">
+        <p class="hero-lede">Pick your car and see the exact key, chip and remote it takes. Then a mobile locksmith cuts and programs it at your car, anywhere in Mississauga and the GTA.</p>
+
+        <section class="checker search" id="check" aria-label="Key check">
+          <div class="fields">
+            <div class="field">
+              <label for="make">Make</label>
+              <select id="make"><option value="">Select make</option></select>
+            </div>
+            <div class="field">
+              <label for="model">Model</label>
+              <select id="model" disabled><option value="">Select model</option></select>
+            </div>
+            <div class="field">
+              <label for="year">Year</label>
+              <select id="year" disabled><option value="">Select year</option></select>
+            </div>
+          </div>
+          <details class="partsearch">
+            <summary>Search by part number, FCC ID or board code</summary>
+            <label for="partq" class="sr-only">Part number, FCC ID or board code</label>
+            <input id="partq" type="search" placeholder="e.g. 8990H-AQ010 or 2110" autocomplete="off">
+          </details>
+          <p class="checker-note">Free, no sign-up. 6,200 key listings across 37 makes.</p>
+        </section>
+      </div>
     </div>
   </section>
 
   <main>
-    <section class="checker search" id="check" aria-labelledby="check-title">
-      <h2 id="check-title">Check your key</h2>
-      <div class="fields">
-        <div class="field">
-          <label for="make">Make</label>
-          <select id="make"><option value="">Select make</option></select>
-        </div>
-        <div class="field">
-          <label for="model">Model</label>
-          <select id="model" disabled><option value="">Select model</option></select>
-        </div>
-        <div class="field">
-          <label for="year">Year</label>
-          <select id="year" disabled><option value="">Select year</option></select>
-        </div>
-      </div>
-      <details class="partsearch">
-        <summary>Search by part number, FCC ID or board code</summary>
-        <label for="partq" class="sr-only">Part number, FCC ID or board code</label>
-        <input id="partq" type="search" placeholder="e.g. 8990H-AQ010 or 2110" autocomplete="off">
-      </details>
-      <p class="checker-note">Free, no sign-up. 6,200 key listings across 37 makes.</p>
-    </section>
-
     <div class="resetrow">
       <button type="button" id="reset" class="reset" hidden>Start over</button>
     </div>
