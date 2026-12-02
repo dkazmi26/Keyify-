@@ -3,35 +3,51 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Keyify - Car Key Compatibility Check</title>
-  <link rel="stylesheet" href="style.css?v=39">
+  <title>Keyify - Car Key Check and Mobile Locksmith, Mississauga</title>
+  <meta name="description" content="Free car key lookup: find the key, chip and FCC ID your car uses. Then get a key made by a mobile locksmith in Mississauga and the GTA.">
+  <meta name="theme-color" content="#0f1b2d">
+  <link rel="stylesheet" href="style.css?v=40">
 </head>
 <body>
-  <header>
-    <h1>Keyify</h1>
-    <p>Find out what key your car uses and how it gets programmed.</p>
+  <div class="topbar">
+    <a class="brand" href="./" aria-label="Keyify home">
+      <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 12h10M18 12v3.5M21 12v2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      Keyify
+    </a>
+    <a class="topcall" href="#quote">Get a quote</a>
+  </div>
+
+  <header class="hero">
+    <p class="hero-kicker">Mobile car keys &middot; Mississauga &amp; GTA</p>
+    <h1>Lost your car key? Find out what you need in 10 seconds.</h1>
+    <p class="hero-sub">Free key lookup for thousands of cars. Then a mobile locksmith comes to you to cut and program it.</p>
   </header>
 
   <main>
-    <section class="search">
-      <div class="field">
-        <label for="make">Make</label>
-        <select id="make"><option value="">Select make</option></select>
+    <section class="search checker" aria-label="Key lookup">
+      <h2 class="checker-title">Check your key</h2>
+      <div class="fields">
+        <div class="field">
+          <label for="make">Make</label>
+          <select id="make"><option value="">Select make</option></select>
+        </div>
+        <div class="field">
+          <label for="model">Model</label>
+          <select id="model" disabled><option value="">Select model</option></select>
+        </div>
+        <div class="field">
+          <label for="year">Year</label>
+          <select id="year" disabled><option value="">Select year</option></select>
+        </div>
       </div>
-      <div class="field">
-        <label for="model">Model</label>
-        <select id="model" disabled><option value="">Select model</option></select>
-      </div>
-      <div class="field">
-        <label for="year">Year</label>
-        <select id="year" disabled><option value="">Select year</option></select>
-      </div>
-    </section>
-
-    <section class="search partsearch">
-      <label for="partq">Or search by part number, FCC ID or board code
+      <details class="partsearch">
+        <summary>Search by part number, FCC ID or board code</summary>
+        <label for="partq" class="sr-only">Part number, FCC ID or board code</label>
         <input id="partq" type="search" placeholder="e.g. 8990H-AQ010 or 2110" autocomplete="off">
-      </label>
+      </details>
+      <ul class="trust">
+        <li>Free</li><li>No sign-up</li><li>We come to you</li>
+      </ul>
     </section>
 
     <div class="resetrow">
@@ -40,31 +56,93 @@
 
     <section id="results" aria-live="polite"></section>
 
+    <section id="quote" class="quote" aria-labelledby="quote-title">
+      <h2 id="quote-title">Get this key made</h2>
+      <p class="quote-sub" id="quote-sub">Tell us what you need. We text you back with a price, usually within the hour.</p>
+      <form id="leadform" name="lead" novalidate>
+        <fieldset class="chips">
+          <legend>What do you need?</legend>
+          <label><input type="radio" name="service" value="Spare key" checked><span>Spare key</span></label>
+          <label><input type="radio" name="service" value="Lost all keys"><span>Lost all keys</span></label>
+          <label><input type="radio" name="service" value="Locked out"><span>Locked out</span></label>
+          <label><input type="radio" name="service" value="Program a key I bought"><span>Program a key I bought</span></label>
+          <label><input type="radio" name="service" value="Something else"><span>Something else</span></label>
+        </fieldset>
+        <div class="field">
+          <label for="lead-vehicle">Vehicle</label>
+          <input id="lead-vehicle" name="vehicle" type="text" placeholder="e.g. 2017 Honda Civic" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="lead-area">Where is the car?</label>
+          <input id="lead-area" name="area" type="text" placeholder="City or postal code" autocomplete="postal-code" required>
+        </div>
+        <div class="field">
+          <label for="lead-phone">Your phone number</label>
+          <input id="lead-phone" name="phone" type="tel" placeholder="We text you the price" autocomplete="tel" required>
+        </div>
+        <div class="field">
+          <label for="lead-notes">Anything else? <span class="opt">(optional)</span></label>
+          <textarea id="lead-notes" name="notes" rows="2" placeholder="e.g. push-to-start, need it today"></textarea>
+        </div>
+        <p class="formerror" id="lead-error" hidden></p>
+        <button type="submit" class="cta">Get my price</button>
+        <p class="fineprint">No spam. Your number is only used to reply about this job.</p>
+      </form>
+      <div class="thanks" id="lead-thanks" hidden>
+        <h3>Got it, thanks!</h3>
+        <p>We will text you a price shortly.</p>
+      </div>
+    </section>
+
+    <section class="how" aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <ol class="steps">
+        <li><strong>Check your key.</strong> Pick your car above and see the exact key, chip and remote it uses.</li>
+        <li><strong>Ask for a price.</strong> Tell us where the car is. We text you a price, no surprises.</li>
+        <li><strong>We come to you.</strong> A mobile locksmith cuts and programs the key on the spot.</li>
+      </ol>
+    </section>
+
+    <section class="services" aria-labelledby="svc-title">
+      <h2 id="svc-title">What we do</h2>
+      <div class="svc-grid">
+        <div class="svc"><h3>Spare keys</h3><p>A second key or fob, cut and programmed.</p></div>
+        <div class="svc"><h3>Lost all keys</h3><p>No key left? We make a new one at the car.</p></div>
+        <div class="svc"><h3>Lockouts</h3><p>Locked out of your car? We get you back in.</p></div>
+        <div class="svc"><h3>Programming</h3><p>Bought a fob online? We program it for you.</p></div>
+      </div>
+    </section>
+
     <p class="disclaimer">
       Fitment comes from supplier listings and has not been independently
       verified. Confirm with your VIN before buying.
     </p>
   </main>
 
-  <!-- The ?v=11 stops GitHub Pages serving an old cached copy.
+  <footer class="foot">
+    <p><strong>Keyify</strong> &middot; Mobile car keys in Mississauga, Brampton, Oakville, Toronto and nearby.</p>
+  </footer>
+
+  <!-- The ?v= number stops GitHub Pages serving an old cached copy.
        Add 1 to the number each time you change that file. -->
-  <script src="keys.js?v=39"></script>
-  <script src="keys-toyota.js?v=39"></script>
-  <script src="keys-honda.js?v=39"></script>
-  <script src="keys-lexus.js?v=39"></script>
-  <script src="keys-ford.js?v=39"></script>
-  <script src="keys-subaru.js?v=39"></script>
-  <script src="keys-hyundai.js?v=39"></script>
-  <script src="keys-chevrolet.js?v=39"></script>
-  <script src="keys-ram.js?v=39"></script>
-  <script src="keys-kia.js?v=39"></script>
-  <script src="keys-nissan.js?v=39"></script>
-  <script src="keys-stellantis.js?v=39"></script>
-  <script src="keys-gm.js?v=39"></script>
-  <script src="keys-mazda.js?v=39"></script>
-  <script src="keys-mitsubishi.js?v=39"></script>
-  <script src="keys-european.js?v=39"></script>
-  <script src="group.js?v=39"></script>
-  <script src="script.js?v=39"></script>
+  <script src="keys.js?v=40"></script>
+  <script src="keys-toyota.js?v=40"></script>
+  <script src="keys-honda.js?v=40"></script>
+  <script src="keys-lexus.js?v=40"></script>
+  <script src="keys-ford.js?v=40"></script>
+  <script src="keys-subaru.js?v=40"></script>
+  <script src="keys-hyundai.js?v=40"></script>
+  <script src="keys-chevrolet.js?v=40"></script>
+  <script src="keys-ram.js?v=40"></script>
+  <script src="keys-kia.js?v=40"></script>
+  <script src="keys-nissan.js?v=40"></script>
+  <script src="keys-stellantis.js?v=40"></script>
+  <script src="keys-gm.js?v=40"></script>
+  <script src="keys-mazda.js?v=40"></script>
+  <script src="keys-mitsubishi.js?v=40"></script>
+  <script src="keys-european.js?v=40"></script>
+  <script src="group.js?v=40"></script>
+  <script src="script.js?v=40"></script>
+  <script src="lead.js?v=40"></script>
 </body>
 </html>
