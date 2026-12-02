@@ -1,4 +1,4 @@
-// Hero video: the key comes apart when the page opens, holds, then closes back up.
+// Hero video: the key comes apart when the page opens, holds, then closes up showing its back.
 // The hold is part of the video file. A Replay button appears after it finishes. With "reduce motion" on, it shows the
 // taken-apart still instead of playing.
 (function () {
@@ -9,7 +9,7 @@
 
   if (reduced) {
     video.removeAttribute("src");
-    video.poster = "images/hero/key-open.jpg?v=41";
+    video.poster = "images/hero/key-open.jpg?v=42";
     video.load();
     return;
   }
