@@ -934,7 +934,7 @@ function photoFor(g, parts) {
       if (src) break;
     }
   }
-  return src ? `<img class="keyphoto" src="${src}" alt="" width="360" height="360" loading="lazy">` : "";
+  return src ? `<img class="keyphoto" src="${src}" alt="" width="360" height="360" loading="lazy" onerror="this.parentNode.classList.remove('hasphoto');this.remove()">` : "";
 }
 
 function cardHtml(g, ctx, hidden) {
