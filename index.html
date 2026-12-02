@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="preload" as="image" href="images/hero/key-closed.jpg?v=44">
-  <link rel="stylesheet" href="style.css?v=44">
+  <link rel="preload" as="image" href="images/hero/key-closed.jpg?v=45">
+  <link rel="stylesheet" href="style.css?v=45">
 </head>
 <body>
   <section class="hero" aria-labelledby="hero-title">
@@ -27,14 +27,14 @@
     <div class="hero-top">
       <div class="hero-text">
         <span class="eyebrow">Mobile car keys · Mississauga &amp; GTA</span>
-        <h1 id="hero-title">Know your key before anyone quotes you.</h1>
-        <p class="hero-lede">Pick your car and see the exact key, chip and remote it takes. Then a mobile locksmith cuts and programs it at your car.</p>
+        <h1 id="hero-title">Car keys made where you parked.</h1>
+        <p class="hero-lede">Spare key, lost keys or locked out. A mobile locksmith cuts and programs your key at the car. Check which key your car takes below.</p>
       </div>
 
       <!-- The key comes apart when the page opens, holds, then closes up and turns to show its back.
            Tap to replay. To swap the video, replace images/hero/key-cycle.mp4 (portrait, about 600 x 810). -->
       <figure class="keyvid" id="keyvid">
-        <video id="keyvideo" src="images/hero/key-cycle.mp4?v=44" poster="images/hero/key-closed.jpg?v=44" muted playsinline preload="auto" aria-label="A car smart key coming apart into its parts, then closing back up"></video>
+        <video id="keyvideo" src="images/hero/key-cycle.mp4?v=45" poster="images/hero/key-closed.jpg?v=45" muted playsinline preload="auto" aria-label="A car smart key coming apart into its parts, then closing back up"></video>
         <button type="button" class="replay" id="replay" hidden>Replay</button>
       </figure>
     </div>
@@ -86,14 +86,6 @@
 
     <section id="results" aria-live="polite"></section>
 
-    <section class="makes" aria-labelledby="makes-title">
-      <div class="sechead">
-        <h2 id="makes-title">Browse by make</h2>
-        <p>Tap your car's brand to start the key check.</p>
-      </div>
-      <div class="make-grid" id="makegrid"></div>
-    </section>
-
     <section class="services" id="services" aria-labelledby="svc-title">
       <div class="sechead">
         <h2 id="svc-title">What we do</h2>
@@ -127,9 +119,48 @@
       </div>
     </section>
 
+    <section class="types" aria-labelledby="types-title">
+      <div class="sechead">
+        <h2 id="types-title">Which key do you have?</h2>
+        <p>Every car key is one of these. What it needs decides the job.</p>
+      </div>
+      <div class="type-row">
+        <div class="ktype">
+          <img src="images/transponder-key-ho05.jpg?v=45" alt="Transponder key" width="360" height="360" loading="lazy">
+          <h3>Transponder key</h3>
+          <p>A metal key with a chip hidden in the head. Most cars from the late 90s on.</p>
+          <ul class="needs"><li class="y">Cut</li><li class="y">Program</li></ul>
+        </div>
+        <div class="ktype">
+          <img src="images/4-button-remote-head-key-pn-35118-t2a-a60.jpg?v=45" alt="Remote head key" width="360" height="360" loading="lazy">
+          <h3>Remote head key</h3>
+          <p>Key and remote in one piece. Lock buttons on the head, chip inside.</p>
+          <ul class="needs"><li class="y">Cut</li><li class="y">Program</li></ul>
+        </div>
+        <div class="ktype">
+          <img src="images/3-button-flip-key-2adpxtrf198.jpg?v=45" alt="Flip key" width="360" height="360" loading="lazy">
+          <h3>Flip key</h3>
+          <p>The blade folds into the fob and flips out with a button.</p>
+          <ul class="needs"><li class="y">Cut</li><li class="y">Program</li></ul>
+        </div>
+        <div class="ktype">
+          <img src="images/4-button-smart-key-pn-89904-53651.jpg?v=45" alt="Smart key" width="360" height="360" loading="lazy">
+          <h3>Smart key</h3>
+          <p>Push-to-start. Stays in your pocket. A small emergency blade hides inside.</p>
+          <ul class="needs"><li class="y">Program</li><li class="y">Blade cut</li></ul>
+        </div>
+        <div class="ktype">
+          <img src="images/2-button-keyless-entry-remote-hyq12aba.jpg?v=45" alt="Keyless entry remote" width="360" height="360" loading="lazy">
+          <h3>Remote only</h3>
+          <p>Locks and unlocks the doors. The car still starts with a separate key.</p>
+          <ul class="needs"><li class="n">No cutting</li><li class="y">Program</li></ul>
+        </div>
+      </div>
+    </section>
+
     <section class="inside" aria-labelledby="inside-title">
       <div class="inside-pic">
-        <img src="images/hero/key-open.jpg?v=44" alt="A car smart key taken apart into its parts" width="600" height="810" loading="lazy">
+        <img src="images/hero/key-open.jpg?v=45" alt="A car smart key taken apart into its parts" width="600" height="810" loading="lazy">
         <span class="dot" style="top:10%">1</span>
         <span class="dot" style="top:27%">2</span>
         <span class="dot" style="top:42%">3</span>
@@ -150,6 +181,20 @@
           <li><b>Back case</b>Holds the battery and the blade.</li>
         </ol>
       </div>
+    </section>
+
+    <section class="lost" aria-labelledby="lost-title">
+      <div class="lost-head">
+        <span class="kicker">Lost all your keys?</span>
+        <h2 id="lost-title">Don't tow it yet. Do this first.</h2>
+      </div>
+      <ol class="lost-steps">
+        <li><b>Leave the car where it is.</b>We make the new key at the car, so there is no need to tow it to a dealer.</li>
+        <li><b>Find the VIN.</b>It is on the dashboard at the bottom of the windshield, on the driver door frame, or on your ownership.</li>
+        <li><b>Have your ownership and ID ready.</b>We need to see the car is yours before making a key.</li>
+        <li><b>Send us where the car is.</b>We text you a price before anything is booked.</li>
+      </ol>
+      <a class="btn btn-accent" href="#quote" data-service="Lost all keys">Get a price for a lost key</a>
     </section>
 
     <section class="how" aria-labelledby="how-title">
@@ -283,26 +328,26 @@
 
   <!-- The ?v= number stops GitHub Pages serving an old cached copy.
        Add 1 to the number each time you change that file. -->
-  <script src="keys.js?v=44"></script>
-  <script src="keys-toyota.js?v=44"></script>
-  <script src="keys-honda.js?v=44"></script>
-  <script src="keys-lexus.js?v=44"></script>
-  <script src="keys-ford.js?v=44"></script>
-  <script src="keys-subaru.js?v=44"></script>
-  <script src="keys-hyundai.js?v=44"></script>
-  <script src="keys-chevrolet.js?v=44"></script>
-  <script src="keys-ram.js?v=44"></script>
-  <script src="keys-kia.js?v=44"></script>
-  <script src="keys-nissan.js?v=44"></script>
-  <script src="keys-stellantis.js?v=44"></script>
-  <script src="keys-gm.js?v=44"></script>
-  <script src="keys-mazda.js?v=44"></script>
-  <script src="keys-mitsubishi.js?v=44"></script>
-  <script src="keys-european.js?v=44"></script>
-  <script src="group.js?v=44"></script>
-  <script src="script.js?v=44"></script>
-  <script src="lead.js?v=44"></script>
-  <script src="hero.js?v=44"></script>
-  <script src="extras.js?v=44"></script>
+  <script src="keys.js?v=45"></script>
+  <script src="keys-toyota.js?v=45"></script>
+  <script src="keys-honda.js?v=45"></script>
+  <script src="keys-lexus.js?v=45"></script>
+  <script src="keys-ford.js?v=45"></script>
+  <script src="keys-subaru.js?v=45"></script>
+  <script src="keys-hyundai.js?v=45"></script>
+  <script src="keys-chevrolet.js?v=45"></script>
+  <script src="keys-ram.js?v=45"></script>
+  <script src="keys-kia.js?v=45"></script>
+  <script src="keys-nissan.js?v=45"></script>
+  <script src="keys-stellantis.js?v=45"></script>
+  <script src="keys-gm.js?v=45"></script>
+  <script src="keys-mazda.js?v=45"></script>
+  <script src="keys-mitsubishi.js?v=45"></script>
+  <script src="keys-european.js?v=45"></script>
+  <script src="group.js?v=45"></script>
+  <script src="script.js?v=45"></script>
+  <script src="lead.js?v=45"></script>
+  <script src="hero.js?v=45"></script>
+  <script src="extras.js?v=45"></script>
 </body>
 </html>

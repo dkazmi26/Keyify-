@@ -1,6 +1,6 @@
-// Page extras: popular car shortcuts, the "Find my key" button, the
-// "Browse by make" tiles and the phone action bar. All of them drive the
-// same Make / Model / Year boxes that script.js listens to.
+// Page extras: popular car shortcuts, the "Find my key" button, buttons that
+// pre-pick a service on the price form, and the phone action bar. The car
+// shortcuts drive the same Make / Model / Year boxes that script.js listens to.
 (function () {
   const make = document.getElementById("make");
   const model = document.getElementById("model");
@@ -35,25 +35,13 @@
     if (!openNext() && year.value) toResults();
   });
 
-  // Browse by make: the 12 makes with the most key listings, then a button for the rest.
-  const grid = document.getElementById("makegrid");
-  if (grid && typeof KEYS !== "undefined") {
-    const counts = {};
-    KEYS.forEach(k => { counts[k.make] = (counts[k.make] || 0) + 1; });
-    const makes = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
-    const tile = m => `<button type="button" class="maketile" data-make="${m.replace(/"/g, "&quot;")}"><b>${m}</b><span>${counts[m].toLocaleString()} keys</span></button>`;
-    grid.innerHTML = makes.slice(0, 12).map(tile).join("") +
-      (makes.length > 12 ? `<button type="button" class="maketile more-makes"><b>All ${makes.length} makes</b><span>Show the rest</span></button>` : "");
-    grid.addEventListener("click", e => {
-      const more = e.target.closest(".more-makes");
-      if (more) { more.remove(); grid.insertAdjacentHTML("beforeend", makes.slice(12).map(tile).join("")); return; }
-      const t = e.target.closest("[data-make]");
-      if (!t) return;
-      set(make, t.dataset.make);
-      check.scrollIntoView({ behavior: "smooth", block: "center" });
-      setTimeout(() => model.focus({ preventScroll: true }), 400);
-    });
-  }
+  // Buttons that jump to the price form with a service already picked.
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-service]");
+    if (!b) return;
+    const r = document.querySelector(`#leadform input[name="service"][value="${b.dataset.service}"]`);
+    if (r) r.checked = true;
+  });
 
   // Phone action bar: hidden while the key check or the price form is on screen.
   const bar = document.getElementById("mobilebar");

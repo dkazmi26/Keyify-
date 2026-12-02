@@ -1,8 +1,8 @@
 /* Keyify styles.
    Black top section with the key video and a wide key-check bar, white page below,
    one red-orange for actions. Fonts: Sofia Sans Condensed (titles) + Instrument Sans (text).
-   Sections in page order: hero, trust strip, results, browse by make, services,
-   inside your key, how it works, dealer vs mobile, price form, service area, about, FAQ. */
+   Sections in page order: hero, trust strip, results, services, key types,
+   inside your key, lost all keys, how it works, dealer vs mobile, price form, service area, about, FAQ. */
 * { box-sizing: border-box; min-width: 0; }
 :root {
   --ink: #111111;
@@ -144,14 +144,34 @@ button.more:hover { background: #2a2a2a; }
 button.startover { display: block; width: 100%; margin-top: 28px; padding: 12px; font: 500 15px "Instrument Sans", sans-serif; border: 1.5px dashed var(--line); border-radius: 12px; background: transparent; color: var(--muted); cursor: pointer; }
 button.startover[data-armed="1"] { border-style: solid; border-color: #c0392b; color: #c0392b; background: #fff; font-weight: 600; }
 
-/* ---------- Browse by make ---------- */
-.make-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 10px; }
-.maketile { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 16px 18px; cursor: pointer; color: var(--ink); transition: border-color .12s, transform .12s; }
-.maketile:hover { border-color: var(--ink); transform: translateY(-2px); }
-.maketile b { display: block; font: 800 24px/1.05 "Sofia Sans Condensed", sans-serif; }
-.maketile span { font-size: 14px; color: var(--muted); }
-.maketile.more-makes { background: var(--soft); }
-@media (max-width: 560px) { .make-grid { grid-template-columns: 1fr 1fr; } }
+/* ---------- Key types ---------- */
+.type-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.ktype { border: 1px solid var(--line); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; }
+.ktype img { width: 100%; height: 150px; object-fit: contain; border-radius: 12px; background: #fff; margin-bottom: 12px; }
+.ktype h3 { margin: 0 0 6px; font-size: 24px; }
+.ktype p { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+.needs { list-style: none; margin: auto 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.needs li { font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 999px; }
+.needs .y { background: var(--ink); color: #fff; }
+.needs .n { background: var(--soft); color: var(--muted); text-decoration: line-through; }
+@media (max-width: 1000px) { .type-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .type-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * var(--gutter)); padding: 0 var(--gutter) 8px; scrollbar-width: none; }
+  .ktype { flex: 0 0 72%; scroll-snap-align: start; }
+}
+
+/* ---------- Lost all keys ---------- */
+.lost { background: var(--accent); color: #fff; border-radius: 28px; padding: clamp(24px, 5vw, 56px); display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 24px 56px; align-items: start; }
+.lost .kicker { color: #fff; }
+.lost .kicker::before { background: #fff; }
+.lost h2 { font-size: clamp(40px, 5vw, 66px); margin: 12px 0 0; }
+.lost-steps { list-style: none; counter-reset: l; margin: 0; padding: 0; display: grid; gap: 18px; grid-row: span 2; }
+.lost-steps li { counter-increment: l; position: relative; padding-left: 54px; color: #ffe3da; }
+.lost-steps li::before { content: counter(l); position: absolute; left: 0; top: 0; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: var(--accent-dark); font: 800 22px/38px "Sofia Sans Condensed", sans-serif; text-align: center; }
+.lost-steps b { display: block; color: #fff; font-size: 19px; }
+.lost .btn { background: var(--ink); color: #fff; justify-self: start; align-self: end; }
+.lost .btn:hover { background: #2a2a2a; }
+@media (max-width: 760px) { .lost { grid-template-columns: 1fr; border-radius: 20px; } .lost-steps { grid-row: auto; } .lost .btn { justify-self: stretch; } }
 
 /* ---------- Services ---------- */
 .svc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -268,4 +288,4 @@ button.startover[data-armed="1"] { border-style: solid; border-color: #c0392b; c
   .mobilebar a.mb-accent { background: var(--accent); }
   .foot { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .mobilebar, .maketile { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .mobilebar { transition: none; } }
