@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="preload" as="image" href="images/hero/key-closed.jpg?v=43">
-  <link rel="stylesheet" href="style.css?v=43">
+  <link rel="preload" as="image" href="images/hero/key-closed.jpg?v=44">
+  <link rel="stylesheet" href="style.css?v=44">
 </head>
 <body>
   <section class="hero" aria-labelledby="hero-title">
@@ -19,48 +19,65 @@
       <div class="navlinks">
         <a href="#check">Key check</a>
         <a href="#services">Services</a>
+        <a href="#faq">FAQ</a>
         <a class="navcta" href="#quote">Get a price</a>
       </div>
     </nav>
 
-    <div class="hero-grid">
-      <h1 id="hero-title">Know your key before anyone quotes you.</h1>
+    <div class="hero-top">
+      <div class="hero-text">
+        <span class="eyebrow">Mobile car keys · Mississauga &amp; GTA</span>
+        <h1 id="hero-title">Know your key before anyone quotes you.</h1>
+        <p class="hero-lede">Pick your car and see the exact key, chip and remote it takes. Then a mobile locksmith cuts and programs it at your car.</p>
+      </div>
 
-      <!-- The key comes apart when the page opens, holds, then closes up and turns to show the back (all from the one video). Tap to replay.
-           To swap the video, replace images/hero/key-cycle.mp4 (portrait, about 600 x 810). -->
+      <!-- The key comes apart when the page opens, holds, then closes up and turns to show its back.
+           Tap to replay. To swap the video, replace images/hero/key-cycle.mp4 (portrait, about 600 x 810). -->
       <figure class="keyvid" id="keyvid">
-        <video id="keyvideo" src="images/hero/key-cycle.mp4?v=43" poster="images/hero/key-closed.jpg?v=43" muted playsinline preload="auto" aria-label="A car smart key coming apart into its parts, then closing back up"></video>
+        <video id="keyvideo" src="images/hero/key-cycle.mp4?v=44" poster="images/hero/key-closed.jpg?v=44" muted playsinline preload="auto" aria-label="A car smart key coming apart into its parts, then closing back up"></video>
         <button type="button" class="replay" id="replay" hidden>Replay</button>
       </figure>
-
-      <div class="hero-main">
-        <p class="hero-lede">Pick your car and see the exact key, chip and remote it takes. Then a mobile locksmith cuts and programs it at your car, anywhere in Mississauga and the GTA.</p>
-
-        <section class="checker search" id="check" aria-label="Key check">
-          <div class="fields">
-            <div class="field">
-              <label for="make">Make</label>
-              <select id="make"><option value="">Select make</option></select>
-            </div>
-            <div class="field">
-              <label for="model">Model</label>
-              <select id="model" disabled><option value="">Select model</option></select>
-            </div>
-            <div class="field">
-              <label for="year">Year</label>
-              <select id="year" disabled><option value="">Select year</option></select>
-            </div>
-          </div>
-          <details class="partsearch">
-            <summary>Search by part number, FCC ID or board code</summary>
-            <label for="partq" class="sr-only">Part number, FCC ID or board code</label>
-            <input id="partq" type="search" placeholder="e.g. 8990H-AQ010 or 2110" autocomplete="off">
-          </details>
-          <p class="checker-note">Free, no sign-up. 6,200 key listings across 37 makes.</p>
-        </section>
-      </div>
     </div>
+
+    <section class="checker" id="check" aria-label="Key check">
+      <div class="bar">
+        <div class="seg">
+          <label for="make">Make</label>
+          <select id="make"><option value="">Select make</option></select>
+        </div>
+        <div class="seg">
+          <label for="model">Model</label>
+          <select id="model" disabled><option value="">Select model</option></select>
+        </div>
+        <div class="seg">
+          <label for="year">Year</label>
+          <select id="year" disabled><option value="">Select year</option></select>
+        </div>
+        <button type="button" class="btn btn-accent" id="findkey">Find my key</button>
+      </div>
+      <div class="under">
+        <div class="picks" aria-label="Popular cars">
+          <span>Popular:</span>
+          <button type="button" data-pick="Honda|Civic|2018">2018 Civic</button>
+          <button type="button" data-pick="Toyota|Corolla|2020">2020 Corolla</button>
+          <button type="button" data-pick="Ford|F-150|2017">2017 F-150</button>
+          <button type="button" data-pick="Honda|CR-V|2019">2019 CR-V</button>
+        </div>
+        <details class="partsearch">
+          <summary>Search by part number, FCC ID or board code</summary>
+          <label for="partq" class="sr-only">Part number, FCC ID or board code</label>
+          <input id="partq" type="search" placeholder="e.g. 8990H-AQ010 or 2110" autocomplete="off">
+        </details>
+      </div>
+    </section>
   </section>
+
+  <ul class="trust" aria-label="Why Keyify">
+    <li><b>We come to you</b>Home, work or a parking lot</li>
+    <li><b>Price first</b>We text you a price before anything is booked</li>
+    <li><b>Made at your car</b>Cut and programmed on the spot</li>
+    <li><b>Free key lookup</b>6,200 key listings across 37 makes</li>
+  </ul>
 
   <main>
     <div class="resetrow">
@@ -69,10 +86,102 @@
 
     <section id="results" aria-live="polite"></section>
 
+    <section class="makes" aria-labelledby="makes-title">
+      <div class="sechead">
+        <h2 id="makes-title">Browse by make</h2>
+        <p>Tap your car's brand to start the key check.</p>
+      </div>
+      <div class="make-grid" id="makegrid"></div>
+    </section>
+
+    <section class="services" id="services" aria-labelledby="svc-title">
+      <div class="sechead">
+        <h2 id="svc-title">What we do</h2>
+        <p>Car keys only. Everything is done at your car.</p>
+      </div>
+      <div class="svc-grid">
+        <div class="svc">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="16" rx="4"/><path d="M12 18v4M10 6h4M10 10h4"/></svg>
+          <h3>Spare keys</h3><p>A second key or fob, cut and programmed so you are never down to one.</p>
+        </div>
+        <div class="svc">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4"/><path d="M11 11l9 9M16 16l2-2M18 18l2-2"/></svg>
+          <h3>All keys lost</h3><p>No key left? A new one made at the car, no tow to the dealer.</p>
+        </div>
+        <div class="svc">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/><circle cx="12" cy="15.5" r="1.5"/></svg>
+          <h3>Car lockouts</h3><p>Keys locked inside? We get you back in without damage.</p>
+        </div>
+        <div class="svc">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M7 21h10M12 17v4M7 9l3 2-3 2M12 13h5"/></svg>
+          <h3>Fob programming</h3><p>Bought a fob online? We program it to your car.</p>
+        </div>
+        <div class="svc">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h11l2-2h2l3 3-3 3h-2l-2-2H3z"/><path d="M6 12v2M9 12v2"/></svg>
+          <h3>Key cutting</h3><p>Emergency blades and older keys cut to your lock.</p>
+        </div>
+        <div class="svc">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10h6"/></svg>
+          <h3>Shells and batteries</h3><p>Cracked case or a dead fob? Often a quick fix that saves a new key.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="inside" aria-labelledby="inside-title">
+      <div class="inside-pic">
+        <img src="images/hero/key-open.jpg?v=44" alt="A car smart key taken apart into its parts" width="600" height="810" loading="lazy">
+        <span class="dot" style="top:10%">1</span>
+        <span class="dot" style="top:27%">2</span>
+        <span class="dot" style="top:42%">3</span>
+        <span class="dot" style="top:54%">4</span>
+        <span class="dot" style="top:64%">5</span>
+        <span class="dot" style="top:78%">6</span>
+      </div>
+      <div class="inside-text">
+        <span class="kicker">Inside your key</span>
+        <h2 id="inside-title">Why a car key costs more than a house key.</h2>
+        <p class="inside-lede">A modern key is a small computer. The car checks it every time you start. That is why a new one has to be programmed, not just cut.</p>
+        <ol class="keyparts">
+          <li><b>Shell</b>The outer case. Cases crack and can be replaced on their own.</li>
+          <li><b>Buttons</b>Lock, unlock, trunk and panic. Worn pads are a common fix.</li>
+          <li><b>Circuit board</b>Sends the remote signal and holds the chip. The chip tells the car this key is allowed to start it.</li>
+          <li><b>Battery</b>Usually a coin cell like a CR2032. A weak battery is the top reason a fob stops working.</li>
+          <li><b>Emergency blade</b>The hidden metal key. It opens the door when the battery is dead and gets cut to your lock.</li>
+          <li><b>Back case</b>Holds the battery and the blade.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="how" aria-labelledby="how-title">
+      <div class="sechead">
+        <h2 id="how-title">How it works</h2>
+      </div>
+      <ol class="steps">
+        <li><strong>Check your key.</strong> Pick your car above and see the exact key, chip and remote it uses.</li>
+        <li><strong>Ask for a price.</strong> Tell us where the car is. We text you a price before anything is booked.</li>
+        <li><strong>We come to you.</strong> The key is cut and programmed at your car. No tow, no dealer.</li>
+      </ol>
+    </section>
+
+    <section class="versus" aria-labelledby="vs-title">
+      <div class="sechead">
+        <h2 id="vs-title">Dealer or mobile locksmith?</h2>
+        <p>Both can make your key. Here is the difference.</p>
+      </div>
+      <div class="vs-table" role="table" aria-label="Dealer compared with a mobile locksmith">
+        <div class="vs-row vs-head" role="row"><span role="columnheader"></span><span role="columnheader">Dealer</span><span role="columnheader" class="us">Mobile locksmith</span></div>
+        <div class="vs-row" role="row"><span role="rowheader">Where</span><span role="cell">You bring the car in, or tow it if no key works</span><span role="cell" class="us">At your car, wherever it is parked</span></div>
+        <div class="vs-row" role="row"><span role="rowheader">When</span><span role="cell">Often a booked appointment, sometimes the key is ordered in</span><span role="cell" class="us">Many keys are made the same visit</span></div>
+        <div class="vs-row" role="row"><span role="rowheader">Price</span><span role="cell">Set by the dealer, often the highest</span><span role="cell" class="us">Quoted up front by text</span></div>
+        <div class="vs-row" role="row"><span role="rowheader">Lost all keys</span><span role="cell">Tow to the dealer</span><span role="cell" class="us">Made at the car</span></div>
+      </div>
+    </section>
+
     <section id="quote" class="quote" aria-labelledby="quote-title">
       <div class="quote-head">
         <h2 id="quote-title">Get this key made</h2>
         <p class="quote-sub" id="quote-sub">Tell us what you need. We text you back with a price.</p>
+        <p class="partner">If it is a job we cannot do, we connect you with a trusted locksmith who can, so you are never left stuck.</p>
       </div>
       <form id="leadform" name="lead" novalidate>
         <fieldset class="chips">
@@ -112,25 +221,48 @@
       </div>
     </section>
 
-    <section class="how" aria-labelledby="how-title">
-      <h2 id="how-title">How it works</h2>
-      <ol class="steps">
-        <li><strong>Check your key.</strong> Pick your car above and see the exact key, chip and remote it uses.</li>
-        <li><strong>Ask for a price.</strong> Tell us where the car is. We text you a price before anything is booked.</li>
-        <li><strong>We come to you.</strong> The key is cut and programmed at your car. No tow, no dealer.</li>
-      </ol>
+    <section class="area" aria-labelledby="area-title">
+      <div>
+        <span class="kicker">Service area</span>
+        <h2 id="area-title">Based in Mississauga. We drive to you.</h2>
+        <p>Not on the list? Ask anyway. If we cannot get there, we will find you someone who can.</p>
+      </div>
+      <ul class="cities">
+        <li>Mississauga</li><li>Brampton</li><li>Oakville</li><li>Etobicoke</li><li>Toronto</li>
+        <li>Milton</li><li>Burlington</li><li>Vaughan</li><li>Caledon</li><li>Halton Hills</li>
+      </ul>
     </section>
 
-    <section class="services" id="services" aria-labelledby="svc-title">
-      <h2 id="svc-title">What we do</h2>
-      <div class="svc-grid">
-        <div class="svc"><h3>Spare keys</h3><p>A second key or fob, cut and programmed.</p></div>
-        <div class="svc"><h3>Lost all keys</h3><p>No key left? A new one made at the car.</p></div>
-        <div class="svc"><h3>Lockouts</h3><p>Locked out? We get you back in.</p></div>
-        <div class="svc"><h3>Programming</h3><p>Bought a fob online? We program it.</p></div>
-        <div class="svc"><h3>Shells and batteries</h3><p>Cracked case or dead fob? Often a quick fix.</p></div>
-        <div class="svc"><h3>Emergency blades</h3><p>The hidden metal key, cut to your lock.</p></div>
+    <section class="about" aria-labelledby="about-title">
+      <div class="about-mark" aria-hidden="true">K</div>
+      <div>
+        <h2 id="about-title">A local locksmith, not a call centre.</h2>
+        <p>Keyify is run by Danish, a mobile car locksmith based in Mississauga. He built the key check so you can see what your car needs before you pay anyone. When you ask for a price, you are texting the person who shows up.</p>
       </div>
+    </section>
+
+    <section class="faq" id="faq" aria-labelledby="faq-title">
+      <div class="sechead"><h2 id="faq-title">Questions</h2></div>
+      <details>
+        <summary>Can you make a key if I lost all of them?</summary>
+        <p>Yes, for most cars. We make it at the car using the vehicle details. You will need to show the car is yours, like your ownership and ID.</p>
+      </details>
+      <details>
+        <summary>How long does it take?</summary>
+        <p>It depends on the car and the key. Many spare keys are done in one visit. We tell you what to expect when we text the price.</p>
+      </details>
+      <details>
+        <summary>I bought a fob online. Can you program it?</summary>
+        <p>Often, yes. Use the key check to make sure it matches your car's FCC ID and part number first. Some cheap fobs cannot be programmed, so send us the details before you buy if you are unsure.</p>
+      </details>
+      <details>
+        <summary>Is the key check accurate?</summary>
+        <p>It comes from key listings and has not been checked against every car. Always confirm with your VIN before you buy a key.</p>
+      </details>
+      <details>
+        <summary>What does it cost?</summary>
+        <p>It depends on the car, the key type and whether you still have a working key. Send the form and we text you a price before anything is booked.</p>
+      </details>
     </section>
 
     <p class="disclaimer">
@@ -143,27 +275,34 @@
     <p><strong>Keyify</strong> · Mobile car keys in Mississauga, Brampton, Oakville, Toronto and nearby.</p>
   </footer>
 
+  <!-- On phones, a bar at the bottom keeps the two main actions in reach. -->
+  <div class="mobilebar" id="mobilebar">
+    <a href="#check">Check my key</a>
+    <a href="#quote" class="mb-accent">Get a price</a>
+  </div>
+
   <!-- The ?v= number stops GitHub Pages serving an old cached copy.
        Add 1 to the number each time you change that file. -->
-  <script src="keys.js?v=43"></script>
-  <script src="keys-toyota.js?v=43"></script>
-  <script src="keys-honda.js?v=43"></script>
-  <script src="keys-lexus.js?v=43"></script>
-  <script src="keys-ford.js?v=43"></script>
-  <script src="keys-subaru.js?v=43"></script>
-  <script src="keys-hyundai.js?v=43"></script>
-  <script src="keys-chevrolet.js?v=43"></script>
-  <script src="keys-ram.js?v=43"></script>
-  <script src="keys-kia.js?v=43"></script>
-  <script src="keys-nissan.js?v=43"></script>
-  <script src="keys-stellantis.js?v=43"></script>
-  <script src="keys-gm.js?v=43"></script>
-  <script src="keys-mazda.js?v=43"></script>
-  <script src="keys-mitsubishi.js?v=43"></script>
-  <script src="keys-european.js?v=43"></script>
-  <script src="group.js?v=43"></script>
-  <script src="script.js?v=43"></script>
-  <script src="lead.js?v=43"></script>
-  <script src="hero.js?v=43"></script>
+  <script src="keys.js?v=44"></script>
+  <script src="keys-toyota.js?v=44"></script>
+  <script src="keys-honda.js?v=44"></script>
+  <script src="keys-lexus.js?v=44"></script>
+  <script src="keys-ford.js?v=44"></script>
+  <script src="keys-subaru.js?v=44"></script>
+  <script src="keys-hyundai.js?v=44"></script>
+  <script src="keys-chevrolet.js?v=44"></script>
+  <script src="keys-ram.js?v=44"></script>
+  <script src="keys-kia.js?v=44"></script>
+  <script src="keys-nissan.js?v=44"></script>
+  <script src="keys-stellantis.js?v=44"></script>
+  <script src="keys-gm.js?v=44"></script>
+  <script src="keys-mazda.js?v=44"></script>
+  <script src="keys-mitsubishi.js?v=44"></script>
+  <script src="keys-european.js?v=44"></script>
+  <script src="group.js?v=44"></script>
+  <script src="script.js?v=44"></script>
+  <script src="lead.js?v=44"></script>
+  <script src="hero.js?v=44"></script>
+  <script src="extras.js?v=44"></script>
 </body>
 </html>
