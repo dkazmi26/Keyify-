@@ -9,7 +9,7 @@
 
   if (reduced) {
     video.removeAttribute("src");
-    video.poster = "images/hero/key-open.jpg?v=46";
+    video.poster = "images/hero/key-open.jpg?v=47";
     video.load();
     return;
   }
