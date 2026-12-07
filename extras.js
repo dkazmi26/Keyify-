@@ -1,5 +1,5 @@
 // Page extras: popular car shortcuts, the "Find my key" button, buttons that
-// pre-pick a service on the price form, and the phone action bar. The car
+// pre-pick a service on the price form, and car details passed in the address. The car
 // shortcuts drive the same Make / Model / Year boxes that script.js listens to.
 (function () {
   const make = document.getElementById("make");
@@ -39,18 +39,18 @@
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-service]");
     if (!b) return;
-    const r = document.querySelector(`#leadform input[name="service"][value="${b.dataset.service}"]`);
+    const r = document.querySelector(`form[data-lead] input[name="service"][value="${b.dataset.service}"]`);
     if (r) r.checked = true;
   });
 
-  // Phone action bar: hidden while the key check or the price form is on screen.
-  const bar = document.getElementById("mobilebar");
-  if (bar && "IntersectionObserver" in window) {
-    const seen = new Set();
-    const io = new IntersectionObserver(entries => {
-      entries.forEach(en => en.isIntersecting ? seen.add(en.target) : seen.delete(en.target));
-      bar.classList.toggle("show", seen.size === 0);
-    });
-    [check, document.getElementById("quote")].forEach(el => el && io.observe(el));
+  // Links from the model pages open here with the car filled in: ?make=Honda&model=Civic&year=2018
+  const q = new URLSearchParams(location.search);
+  if (q.get("make") && [...make.options].some(o => o.value === q.get("make"))) {
+    set(make, q.get("make"));
+    if (q.get("model") && [...model.options].some(o => o.value === q.get("model"))) {
+      set(model, q.get("model"));
+      if (q.get("year") && [...year.options].some(o => o.value === q.get("year"))) { set(year, q.get("year")); toResults(); }
+      else setTimeout(() => { check.scrollIntoView({ block: "center" }); year.focus({ preventScroll: true }); }, 200);
+    }
   }
 })();
