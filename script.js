@@ -980,7 +980,7 @@ function cardHtml(g, ctx, hidden) {
 
   const photo = photoFor(g, parts);
   return `
-    <div class="card${photo ? " hasphoto" : ""}"${hidden ? " hidden data-extra" : ""}>
+    <div class="card${photo ? " hasphoto" : ""}" data-keytype="${h(g.keyType)}"${hidden ? " hidden data-extra" : ""}>
       ${photo}
       <div class="cardhead">
         <div class="cardtitle">
