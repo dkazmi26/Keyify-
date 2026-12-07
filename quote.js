@@ -12,7 +12,10 @@
   if (!results) return;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let P = null;
-  fetch("data/pricing.json?v=46").then(r => r.json()).then(j => { P = j; render(); }).catch(() => {});
+  let KP = {};
+  fetch("data/pricing.json?v=47").then(r => r.json()).then(j => { P = j; render(); }).catch(() => {});
+  // Each key's own [spare, all keys lost] price, by "<group>|<FCC ID or part>" (data/key-prices.json).
+  fetch("data/key-prices.json?v=47").then(r => r.json()).then(j => { KP = j.prices || {}; if (P) render(); }).catch(() => {});
 
   // keyType text from the data -> one of the price groups in pricing.json.
   function category(keyType) {
@@ -52,13 +55,39 @@
   }
 
   function countUp(el, lo, hi) {
-    if (reduced) { el.textContent = `${money(lo)} – ${money(hi)}`; return; }
+    const fmt = (a, b) => (hi === lo ? money(a) : `${money(a)} – ${money(b)}`);
+    if (reduced) { el.textContent = fmt(lo, hi); return; }
     const t0 = performance.now(), d = 600;
     (function step(t) {
       const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3);
-      el.textContent = `${money(lo * e)} – ${money(hi * e)}`;
+      el.textContent = fmt(lo * e, hi * e);
       if (k < 1) requestAnimationFrame(step);
     })(t0);
+  }
+
+  const isEuro = mk => !!(P.european && P.european.makes.includes(mk));
+  // Price groups for this make: European makes use their own ranges where pricing.json has them.
+  function typePrices(cat) {
+    const base = P.keyTypes[cat];
+    const eu = isEuro(make.value) && P.european.keyTypes && P.european.keyTypes[cat];
+    return eu ? Object.assign({}, base, eu) : base;
+  }
+  // The car's own keys of this type that have a price -> [low, high] for spare or lost.
+  function ownRange(cat, sit) {
+    const i = sit === "lost" ? 1 : 0, found = [];
+    results.querySelectorAll(".card[data-keytype]").forEach(c => {
+      if (category(c.dataset.keytype) !== cat) return;
+      const id = String(c.dataset.keyid || "").trim().toUpperCase();
+      const p = (id && KP[cat + "|" + id]) || KP[cat + "|" + `${make.value} ${c.dataset.chip || "no chip"} (no FCC)`.toUpperCase()]
+        || KP[cat + "|" + `${make.value} ${c.dataset.chip || "no chip"} (no FCC)`];
+      if (p) found.push(p[i]);
+    });
+    return found.length ? [Math.min(...found), Math.max(...found)] : null;
+  }
+  function priceRange(cat, sit) {
+    if (sit === "spare" || sit === "lost") { const own = ownRange(cat, sit); if (own) return own; }
+    const kt = typePrices(cat);
+    return kt[sit] || kt.spare;
   }
 
   function vehicleText() { return [year.value, make.value, model.value].filter(Boolean).join(" "); }
@@ -87,7 +116,7 @@
       });
     }
     const real = list.filter(k => k !== "remote" && k !== "blade");
-    const from = Math.min(...(real.length ? real : list).map(k => P.keyTypes[k].spare[0]));
+    const from = Math.min(...(real.length ? real : list).map(k => priceRange(k, "spare")[0]));
     const sit = Object.entries(P.situations).map(([k, v]) =>
       `<button type="button" class="sit${state.situation === k ? " on" : ""}" data-sit="${k}" aria-pressed="${state.situation === k}">${v.label}</button>`).join("");
     const keyChips = list.length > 1
@@ -102,9 +131,9 @@
   }
 
   function showEstimate(el) {
-    const kt = P.keyTypes[state.cat];
+    const kt = typePrices(state.cat);
     const sitKey = state.situation === "checking" ? "spare" : state.situation;
-    const [lo, hi] = kt[sitKey] || kt.spare;
+    const [lo, hi] = priceRange(state.cat, sitKey);
     let [dlo, dhi] = kt.dealer;
     const extra = state.situation === "lost" && P.dealerExtra && P.dealerExtra.lost;
     if (extra) { dlo += extra[0]; dhi += extra[1]; }

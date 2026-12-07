@@ -29,7 +29,7 @@ from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE_URL = "https://dkazmi26.github.io/Keyify-/"   # change when a custom domain is set up
-V = "46"                                            # cache number, same as index.html
+V = "47"                                            # cache number, same as index.html
 TODAY = datetime.date.today().isoformat()
 BASE_CITY = "Mississauga"
 CITIES = ["Mississauga", "Brampton", "Oakville", "Toronto", "Etobicoke", "Milton", "Vaughan", "Burlington"]
@@ -57,6 +57,25 @@ def money(n):
 # ---------- data ----------
 P = json.load(open(os.path.join(ROOT, "data", "pricing.json")))
 EST = "" if P.get("confirmed") else " (estimate)"
+# Each key's own [spare, lost] price, by "<group>|<FCC ID or part>" (from the GTA pricing spreadsheet).
+KP = json.load(open(os.path.join(ROOT, "data", "key-prices.json"))).get("prices", {})
+EURO = set(P.get("european", {}).get("makes", []))
+
+
+def type_prices(mk, c):
+    """pricing.json ranges for a key type, with the European ranges for European makes."""
+    kt = dict(P["keyTypes"][c])
+    if mk in EURO:
+        kt.update(P["european"]["keyTypes"].get(c, {}))
+    return kt
+
+
+def key_price(mk, c, fcc, parts, chip):
+    """[spare, lost] for one key from key-prices.json, or None."""
+    for i in [fcc] + list(parts):
+        if i and f"{c}|{i.upper()}" in KP:
+            return KP[f"{c}|{i.upper()}"]
+    return KP.get(f"{c}|{mk} {chip or 'no chip'} (no FCC)".upper())
 
 rows = []
 for f in sorted(glob.glob(os.path.join(ROOT, "data", "*.csv"))):
@@ -369,7 +388,15 @@ def build_model(mk, md):
         cats.remove("blade")
     # "From" price: real keys only, unless the car only has a remote or a blade.
     keycats = [c for c in cats if c not in ("remote", "blade")] or cats
-    low = min(P["keyTypes"][c]["spare"][0] for c in keycats) if cats else None
+    # Each card's price: the key's own price, else the range for its type.
+    cprice = {}
+    for k, g in groups.items():
+        c = category(g["kt"])
+        if c in P["keyTypes"]:
+            kp = key_price(mk, c, k[1], g["parts"], k[2])
+            kt = type_prices(mk, c)
+            cprice[k] = ([kp[0], kp[0]], [kp[1], kp[1]]) if kp else (kt["spare"], kt["lost"])
+    low = min(cprice[k][0][0] for k, g in groups.items() if k in cprice and category(g["kt"]) in keycats) if cats else None
     name = f"{mk} {md}"
 
     card_html = ""
@@ -397,9 +424,11 @@ def build_model(mk, md):
         price = ""
         if c in P["keyTypes"]:
             kt = P["keyTypes"][c]
-            q = lambda s: E(json.dumps({"vehicle": f"{name} ({span})", "key": kt["label"], "situation": s, "low": kt[s][0], "high": kt[s][1]}))
-            price = (f'<div class="cardprice"><a href="#quote" data-quote="{q("spare")}"><span>Spare</span><b>{money(kt["spare"][0])}–{money(kt["spare"][1])}</b></a>'
-                     f'<a href="#quote" data-quote="{q("lost")}"><span>All keys lost</span><b>{money(kt["lost"][0])}–{money(kt["lost"][1])}</b></a></div>')
+            pr = {"spare": cprice[(title, fcc, chip, freq, buttons)][0], "lost": cprice[(title, fcc, chip, freq, buttons)][1]}
+            rng = lambda v: money(v[0]) if v[0] == v[1] else f"{money(v[0])}–{money(v[1])}"
+            q = lambda s: E(json.dumps({"vehicle": f"{name} ({span})", "key": kt["label"], "situation": s, "low": pr[s][0], "high": pr[s][1]}))
+            price = (f'<div class="cardprice"><a href="#quote" data-quote="{q("spare")}"><span>Spare</span><b>{rng(pr["spare"])}</b></a>'
+                     f'<a href="#quote" data-quote="{q("lost")}"><span>All keys lost</span><b>{rng(pr["lost"])}</b></a></div>')
         card_html += f"""        <div class="card reveal{' hasphoto' if img else ''}"{' hidden data-extra' if i >= SHOW else ''}>
           {img}
           <span class="years">{span}</span>
@@ -426,8 +455,8 @@ def build_model(mk, md):
         ld.append({"@context": "https://schema.org", "@type": "Service", "name": f"{name} key replacement",
                    "serviceType": "Car key replacement", "provider": business_ld(), "areaServed": [{"@type": "City", "name": c} for c in CITIES],
                    "offers": {"@type": "AggregateOffer", "priceCurrency": "CAD",
-                              "lowPrice": min(P["keyTypes"][c]["spare"][0] for c in cats),
-                              "highPrice": max(P["keyTypes"][c]["lost"][1] for c in cats)}})
+                              "lowPrice": min(v[0][0] for k, v in cprice.items() if category(groups[k]["kt"]) in cats),
+                              "highPrice": max(v[1][1] for k, v in cprice.items() if category(groups[k]["kt"]) in cats)}})
     hero = f"""      {crumbs_html(r, [("Keys", "keys/"), (mk, None), (md, None)])}
       <h1>{E(name)} key replacement in {BASE_CITY}</h1>
       <p class="hero-lede">Every key for the {year_text(y0, y1)} {E(md)}, cut and programmed at your car anywhere in the GTA.{f' Spare keys from <b>{money(low)}</b>{EST}.' if low else ''}</p>
