@@ -452,3 +452,42 @@ details.extras .formgrid { margin-top: 12px; }
   .pricetable td:nth-of-type(2)::before { content: "All lost"; }
   .pricetable td:nth-of-type(3)::before { content: "Dealer"; }
 }
+
+/* "Text a photo of your key" buttons (site.js turns them into a text or WhatsApp, or opens the form's photo field) */
+[data-photo] svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.photobtn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 18px; border-radius: 12px; background: #fff; color: var(--ink); font-weight: 700; text-decoration: none; }
+.photobtn:hover { background: var(--soft); }
+.quote-photo { margin-top: 22px; display: grid; gap: 8px; justify-items: start; }
+.quote-photo p { margin: 0; color: var(--night-muted); font-size: 15px; }
+.photolink { display: inline-flex; align-items: center; gap: 8px; color: #fff; font-weight: 700; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.photolink:hover { color: var(--accent); }
+.hero-photo { margin: 18px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.hero-photo > span, .checker-photo > span { color: var(--night-muted); font-size: 15px; }
+.checker-photo { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+@media (max-width: 760px) { .checker-photo > span { display: none; } }
+.sub main > div.fccsearch:first-child { margin-top: clamp(40px, 6vw, 72px); }
+.mobilebar a.mb-photo { display: flex; align-items: center; justify-content: center; gap: 6px; background: #2a2622; }
+.mobilebar a.mb-photo svg { width: 18px; height: 18px; }
+@media (max-width: 760px) { .mobilebar { grid-auto-columns: auto; } .mobilebar a { white-space: nowrap; font-size: 15px; padding-inline: 8px; } }
+@media (max-width: 400px) { .mobilebar a { padding-inline: 5px; } .mobilebar a.mb-photo svg { display: none; } }
+.bought { background: var(--soft); border-radius: 24px; padding: clamp(22px, 4vw, 40px); }
+.bought .sechead { margin-bottom: 18px; }
+.bought .sechead h2 { font-size: clamp(32px, 3.6vw, 46px); }
+.bought .photobtn { background: var(--ink); color: #fff; }
+.bought .photobtn:hover { background: #000; }
+
+/* Link lists with a second line (models with years and price, FCC IDs with key type) */
+.linkgrid.tall a { display: grid; gap: 2px; }
+.linkgrid.tall a span { font-size: 14px; font-weight: 500; color: var(--muted); }
+.linkgrid.tall a:hover span { color: #cfc8c0; }
+.sechead p a { color: var(--ink); font-weight: 600; }
+.makeblock h2 a { color: inherit; text-decoration: none; }
+.makeblock h2 a:hover { color: var(--accent); }
+.spec-value a { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+
+/* FCC ID lookup */
+.fccsearch { display: grid; gap: 8px; max-width: 520px; margin-bottom: 22px; }
+.fccsearch label { font-weight: 700; }
+.fccsearch input { font: 600 20px "Instrument Sans", sans-serif; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 14px; text-transform: uppercase; }
+.fccsearch input:focus { outline: none; border-color: var(--ink); }
+.fccsearch p { margin: 0; color: var(--muted); }

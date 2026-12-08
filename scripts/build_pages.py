@@ -8,7 +8,11 @@ Run from the repo root after changing a CSV in data/, data/pricing.json or the p
 It writes (and overwrites):
   keys/index.html                  every make and model
   keys/<make>/<model>/index.html   one page per model: keys by year, photos, estimates, job form, FAQ
+  keys/<make>/index.html           one page per make
   areas/<city>/index.html          one page per city
+  areas/<city>/<make>/index.html   make + city pages (e.g. Honda keys in Mississauga)
+  fcc/index.html, fcc/<id>/        one page per key fob FCC ID: CAD price and the cars it fits
+  404.html, CNAME (custom domain only)
   lost-car-keys/, smart-key-replacement/, car-key-cost/   guides
   for-locksmiths/index.html        partner sign-up
   sitemap.xml, robots.txt
@@ -19,17 +23,24 @@ It only reads the cleaned CSVs. It never writes supplier names or SKUs.
 """
 import csv
 import datetime
+import functools
 import glob
 import html
 import json
 import os
 import re
-from collections import defaultdict, OrderedDict
+from urllib.parse import urlparse
+from collections import defaultdict, OrderedDict, Counter
 from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITE_URL = "https://dkazmi26.github.io/Keyify-/"   # change when a custom domain is set up
-V = "47"                                            # cache number, same as index.html
+# ---------- go-live settings ----------
+# Your web address. When you buy a domain, change this to e.g. "https://keyify.ca/" and run the script:
+# it rewrites every canonical link, the sitemap and robots.txt, and writes the CNAME file GitHub Pages needs.
+SITE_URL = "https://dkazmi26.github.io/Keyify-/"
+# Google Search Console "HTML tag" code: just the content="..." part. Blank = no tag.
+GSC_VERIFY = ""
+V = "48"                                            # cache number, same as index.html
 TODAY = datetime.date.today().isoformat()
 BASE_CITY = "Mississauga"
 CITIES = ["Mississauga", "Brampton", "Oakville", "Toronto", "Etobicoke", "Milton", "Vaughan", "Burlington"]
@@ -43,6 +54,9 @@ CITY_NOTES = {
     "Vaughan": "Woodbridge, Maple, Concord, Thornhill and Kleinburg.",
     "Burlington": "Aldershot, Tyandaga, Orchard, Alton Village and downtown Burlington.",
 }
+# Makes that get their own page in every city (areas/<city>/<make>/). 6 makes x 8 cities = 48 pages.
+CITY_MAKES = ["Honda", "Toyota", "Ford", "Hyundai", "Nissan", "Kia"]
+FOB_CATS = ("smart", "remotehead", "flip", "remote")   # key types that carry a real FCC ID
 E = html.escape
 
 
@@ -155,8 +169,10 @@ def model_url(mk, md):
 
 
 # ---------- shared parts ----------
-def head(r, title, desc, path, extra_ld=None):
+def head(r, title, desc, path, extra_ld=None, noindex=False, vehicle=""):
     url = SITE_URL + path
+    gsc = f'\n  <meta name="google-site-verification" content="{E(GSC_VERIFY)}">' if GSC_VERIFY else ""
+    robots = '\n  <meta name="robots" content="noindex">' if noindex else ""
     ld = "".join('<script type="application/ld+json">%s</script>' % json.dumps(x, ensure_ascii=False) for x in (extra_ld or []))
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -165,7 +181,7 @@ def head(r, title, desc, path, extra_ld=None):
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{E(title)}</title>
   <meta name="description" content="{E(desc)}">
-  <link rel="canonical" href="{url}">
+  <link rel="canonical" href="{url}">{gsc}{robots}
   <meta property="og:type" content="website">
   <meta property="og:title" content="{E(title)}">
   <meta property="og:description" content="{E(desc)}">
@@ -180,7 +196,16 @@ def head(r, title, desc, path, extra_ld=None):
   <!-- Analytics: paste the Plausible or Google Analytics tag here (see analytics.js). -->
   {ld}
 </head>
-<body class="sub">"""
+<body class="sub"{f' data-vehicle="{E(vehicle)}"' if vehicle else ''}>"""
+
+
+CAMERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h3.2l1.8-2.7h7l1.8 2.7h3.2v10.7h-17z"/><circle cx="12" cy="13.6" r="3.6"/></svg>'
+
+
+def photo_btn(where, cls="photobtn", label="Text a photo of your key", fallback="Send a photo of your key"):
+    """Opens a text/WhatsApp with a message ready (site.js). With no number set yet, it opens the form's photo field."""
+    return (f'<a class="{cls}" href="#quote" data-photo data-where="{where}" data-fallback="{E(fallback)}">'
+            f'{CAMERA}<span data-photo-label>{E(label)}</span></a>')
 
 
 def nav(r):
@@ -209,6 +234,7 @@ def leadform(r, title="Get this key made", sub="Tell us what you need. We text y
         </ul>
         <p class="partner">If it is a job we cannot do, we connect you with a trusted locksmith who can, so you are never left stuck.</p>
         <div class="quote-call"><a class="btn btn-line" data-call data-where="form" hidden>Call</a><a class="btn btn-line" data-text data-where="form" hidden>Text</a></div>
+        <div class="quote-photo">{photo_btn("form", "photobtn")}<p>Not sure which key you have? A photo is enough. We reply with the key and the price.</p></div>
       </div>
       <form data-lead="job" novalidate>
         <div class="jobsum" hidden title="Tap to change the car"></div>
@@ -271,16 +297,17 @@ def footer(r):
         <p><a data-call data-where="footer" hidden><span data-phone-text hidden></span></a></p></div>
       <div><h3>Popular cars</h3><ul>{pop}<li><a href="{r}keys/">All makes and models</a></li></ul></div>
       <div><h3>Areas</h3><ul>{areas}</ul></div>
-      <div><h3>Guides</h3><ul><li><a href="{r}car-key-cost/">What a car key costs</a></li><li><a href="{r}lost-car-keys/">Lost your car keys?</a></li><li><a href="{r}smart-key-replacement/">Smart key replacement</a></li><li><a href="{r}for-locksmiths/">For locksmiths</a></li></ul></div>
+      <div><h3>Guides</h3><ul><li><a href="{r}car-key-cost/">What a car key costs</a></li><li><a href="{r}lost-car-keys/">Lost your car keys?</a></li><li><a href="{r}smart-key-replacement/">Smart key replacement</a></li><li><a href="{r}fcc/">Key fobs by FCC ID</a></li><li><a href="{r}for-locksmiths/">For locksmiths</a></li></ul></div>
     </div>
     <p class="foot-legal">Key details come from listings and have not been checked against every car. Confirm with your VIN before buying. Prices shown are estimates until confirmed by text.</p>
   </footer>"""
 
 
-def mobilebar(r, first_href, first_label, accent="Get a quote"):
+def mobilebar(r, first_href, first_label, accent="Get a quote", photo=True):
+    mid = photo_btn("bar", "mb-photo", "Text photo", "Send photo") if photo else '<a data-text data-where="bar" hidden>Text us</a>'
     return f"""  <div class="mobilebar" id="mobilebar">
     <a href="{first_href}">{first_label}</a>
-    <a data-text data-where="bar" hidden>Text us</a>
+    {mid}
     <a href="#quote" class="mb-accent">{accent}</a>
   </div>"""
 
@@ -336,25 +363,27 @@ def price_table(cats, make=None, title="What it costs"):
     </section>"""
 
 
-def page(path, title, desc, body, ld, hero_inner, first=("#check", "Check my key"), accent="Get a quote"):
-    depth = path.count("/")
-    r = "../" * depth
-    out = head(r, title, desc, path, ld) + f"""
+def page(path, title, desc, body, ld, hero_inner, first=("#check", "Check my key"), accent="Get a quote",
+         photo=True, vehicle="", r=None, outfile=None, noindex=False):
+    if r is None:
+        r = "../" * path.count("/")
+    hero_photo = f'\n      <p class="hero-photo">{photo_btn("hero", "photolink")}<span>Not sure which key? We can tell from a photo.</span></p>' if photo else ""
+    out = head(r, title, desc, path, ld, noindex, vehicle) + f"""
   <section class="hero subhero">
 {nav(r)}
     <div class="subhero-in">
-{hero_inner}
+{hero_inner}{hero_photo}
     </div>
   </section>
   <main>
 {body}
   </main>
 {footer(r)}
-{mobilebar(r, first[0] if first[0] == '#quote' else r + first[0], first[1], accent)}{scripts(r)}
+{mobilebar(r, first[0] if first[0] == '#quote' else r + first[0], first[1], accent, photo)}{scripts(r)}
 </body>
 </html>
 """
-    full = os.path.join(ROOT, path, "index.html")
+    full = os.path.join(ROOT, outfile or os.path.join(path, "index.html"))
     os.makedirs(os.path.dirname(full), exist_ok=True)
     with open(full, "w", encoding="utf-8") as fh:
         fh.write(out)
@@ -366,11 +395,10 @@ def year_text(a, b):
     return str(a) if a == b else f"{a}–{b}"
 
 
-def build_model(mk, md):
-    path = model_url(mk, md)
-    r = "../../../"
+@functools.lru_cache(maxsize=None)
+def model_groups(mk, md):
+    """One entry per key on a model (same title, FCC/key code, chip, frequency, buttons; years merged), with its prices."""
     rs = models[(mk, md)]
-    # One card per key: same title, FCC/key code, chip, frequency and buttons; years merged.
     groups = OrderedDict()
     for x in rs:
         k = (key_title(x["keyType"]), x["fcc"], x["chip"], x["frequency"], x.get("buttons", ""))
@@ -380,6 +408,20 @@ def build_model(mk, md):
             if p and p not in g["parts"]:
                 g["parts"].append(p)
         g["photo"] = g["photo"] or photo_for(x["keyType"], x["fcc"], g["parts"])
+    cprice = {}
+    for k, g in groups.items():
+        c = category(g["kt"])
+        if c in P["keyTypes"]:
+            kp = key_price(mk, c, k[1], g["parts"], k[2])
+            kt = type_prices(mk, c)
+            cprice[k] = ([kp[0], kp[0]], [kp[1], kp[1]]) if kp else (kt["spare"], kt["lost"])
+    return groups, cprice
+
+
+def build_model(mk, md):
+    path = model_url(mk, md)
+    r = "../../../"
+    groups, cprice = model_groups(mk, md)
     cards = sorted(groups.items(), key=lambda kv: (CAT_ORDER.index(category(kv[1]["kt"])) if category(kv[1]["kt"]) in CAT_ORDER else 9, -max(kv[1]["years"])))
     y0 = min(min(g["years"]) for g in groups.values())
     y1 = max(max(g["years"]) for g in groups.values())
@@ -388,14 +430,6 @@ def build_model(mk, md):
         cats.remove("blade")
     # "From" price: real keys only, unless the car only has a remote or a blade.
     keycats = [c for c in cats if c not in ("remote", "blade")] or cats
-    # Each card's price: the key's own price, else the range for its type.
-    cprice = {}
-    for k, g in groups.items():
-        c = category(g["kt"])
-        if c in P["keyTypes"]:
-            kp = key_price(mk, c, k[1], g["parts"], k[2])
-            kt = type_prices(mk, c)
-            cprice[k] = ([kp[0], kp[0]], [kp[1], kp[1]]) if kp else (kt["spare"], kt["lost"])
     low = min(cprice[k][0][0] for k, g in groups.items() if k in cprice and category(g["kt"]) in keycats) if cats else None
     name = f"{mk} {md}"
 
@@ -408,7 +442,8 @@ def build_model(mk, md):
         no_remote = re.match(r"^(emergency key|transponder key)$", g["kt"], re.I) and KEY_CODE.match(fcc)
         specs = ""
         if fcc and fcc.lower() != "unknown":
-            specs += f'<div class="spec"><span class="spec-label">{"Key code" if no_remote else "FCC ID"}</span><span class="spec-value">{E(fcc)}</span></div>'
+            fv = E(fcc) if no_remote or c not in FOB_CATS else f'<a href="{r}fcc/{slug(fcc)}/">{E(fcc)}</a>'
+            specs += f'<div class="spec"><span class="spec-label">{"Key code" if no_remote else "FCC ID"}</span><span class="spec-value">{fv}</span></div>'
         if chip and chip.lower() != "unknown":
             specs += f'<div class="spec"><span class="spec-label">Chip</span><span class="spec-value">{E(chip.upper().replace("-", " "))}</span></div>'
         if freq:
@@ -457,7 +492,7 @@ def build_model(mk, md):
                    "offers": {"@type": "AggregateOffer", "priceCurrency": "CAD",
                               "lowPrice": min(v[0][0] for k, v in cprice.items() if category(groups[k]["kt"]) in cats),
                               "highPrice": max(v[1][1] for k, v in cprice.items() if category(groups[k]["kt"]) in cats)}})
-    hero = f"""      {crumbs_html(r, [("Keys", "keys/"), (mk, None), (md, None)])}
+    hero = f"""      {crumbs_html(r, [("Keys", "keys/"), (mk, f"keys/{slug(mk)}/"), (md, None)])}
       <h1>{E(name)} key replacement in {BASE_CITY}</h1>
       <p class="hero-lede">Every key for the {year_text(y0, y1)} {E(md)}, cut and programmed at your car anywhere in the GTA.{f' Spare keys from <b>{money(low)}</b>{EST}.' if low else ''}</p>
       <div class="hero-ctas"><a class="btn btn-accent" href="#quote">Get my price</a><a class="btn btn-line light" href="{r}?make={quote(mk)}&amp;model={quote(md)}#check">Check my exact year</a></div>"""
@@ -472,9 +507,10 @@ def build_model(mk, md):
 {faq_html(faqs)}
     <section class="related" aria-labelledby="rel-title">
       <div class="sechead"><h2 id="rel-title">Other {E(mk)} keys</h2></div>
-      <ul class="linkgrid">{related}</ul>
-    </section>"""
-    page(path, title, desc, body, ld, hero, ("?make=%s&model=%s#check" % (quote(mk), quote(md)), "Check my year"))
+      <ul class="linkgrid">{related}<li><a href="{r}keys/{slug(mk)}/">All {E(mk)} keys</a></li></ul>
+    </section>
+{near_links(r, mk)}"""
+    page(path, title, desc, body, ld, hero, ("?make=%s&model=%s#check" % (quote(mk), quote(md)), "Check my year"), vehicle=name)
 
 
 # ---------- city pages ----------
@@ -507,6 +543,10 @@ def build_city(city):
     </section>
 {price_table(cats, None, f"Car key prices in {city}")}
 {leadform(r, f"Get a key made in {city}", "Tell us the car and where it is. We text you a price.")}
+    <section class="related" aria-labelledby="mk-title">
+      <div class="sechead"><h2 id="mk-title">Keys by make in {city}</h2></div>
+      <ul class="linkgrid">{"".join(f'<li><a href="{r}areas/{slug(city)}/{slug(m)}/">{m} keys in {city}</a></li>' for m in CITY_MAKES)}</ul>
+    </section>
     <section class="related" aria-labelledby="pop-title">
       <div class="sechead"><h2 id="pop-title">Popular cars in {city}</h2><p>See every key for your model, with photos and prices.</p></div>
       <ul class="linkgrid">{pop}</ul>
@@ -664,12 +704,393 @@ def build_partners():
          f"""      {crumbs_html('../', [("For locksmiths", None)])}
       <h1>More car key jobs, without the ads.</h1>
       <p class="hero-lede">Keyify gets car key requests across the GTA. The ones we don't take go to trusted local locksmiths. Join the list.</p>
-      <div class="hero-ctas"><a class="btn btn-accent" href="#quote">Join the partner list</a></div>""", ("", "Keyify home"), "Join the list")
+      <div class="hero-ctas"><a class="btn btn-accent" href="#quote">Join the partner list</a></div>""", ("", "Keyify home"), "Join the list", photo=False)
+
+
+# ---------- shared bits for make, city and FCC pages ----------
+NOUN = {"smart": "smart key", "remotehead": "remote head key", "flip": "flip key", "remote": "keyless entry remote"}
+
+
+def near_links(r, mk):
+    if mk in CITY_MAKES:
+        items = "".join(f'<li><a href="{r}areas/{slug(c)}/{slug(mk)}/">{E(mk)} keys in {c}</a></li>' for c in CITIES)
+        t = f"{E(mk)} keys near you"
+    else:
+        items = "".join(f'<li><a href="{r}areas/{slug(c)}/">Car keys in {c}</a></li>' for c in CITIES)
+        t = "Areas we cover"
+    return f"""    <section class="related" aria-labelledby="near-title">
+      <div class="sechead"><h2 id="near-title">{t}</h2></div>
+      <ul class="linkgrid">{items}</ul>
+    </section>"""
+
+
+def is_fcc(c, f):
+    return c in FOB_CATS and f and f.lower() != "unknown" and len(f) <= 24   # longer = two IDs run together in the data
+
+
+@functools.lru_cache(maxsize=None)
+def make_data(mk):
+    """Every key price on a make by type, each model's years and lowest price, and its FCC IDs by use."""
+    by_cat = defaultdict(list)
+    mods = []
+    fccs = Counter()
+    for md in makes[mk]:
+        groups, cprice = model_groups(mk, md)
+        ys = [y for g in groups.values() for y in g["years"]]
+        lows = [cprice[k][0][0] for k, g in groups.items() if k in cprice and category(g["kt"]) not in ("remote", "blade")]
+        for k, g in groups.items():
+            c = category(g["kt"])
+            if k in cprice:
+                by_cat[c].append(cprice[k])
+            if is_fcc(c, k[1]):
+                fccs[k[1].upper()] += len(g["years"])
+        mods.append({"model": md, "y0": min(ys), "y1": max(ys), "low": min(lows) if lows else None, "n": len(models[(mk, md)])})
+    cats = [c for c in CAT_ORDER if by_cat.get(c)]
+    if len(cats) > 1 and "blade" in cats:
+        cats.remove("blade")
+    rng = {c: ([min(v[0][0] for v in by_cat[c]), max(v[0][1] for v in by_cat[c])],
+               [min(v[1][0] for v in by_cat[c]), max(v[1][1] for v in by_cat[c])]) for c in cats}
+    keycats = [c for c in cats if c not in ("remote", "blade")] or cats
+    low = min(rng[c][0][0] for c in keycats) if keycats else None
+    return {"cats": cats, "rng": rng, "low": low, "models": mods, "fccs": [f for f, _ in fccs.most_common()],
+            "y0": min(m["y0"] for m in mods), "y1": max(m["y1"] for m in mods)}
+
+
+def span_money(v):
+    return money(v[0]) if v[0] == v[1] else f"{money(v[0])} – {money(v[1])}"
+
+
+def make_price_table(mk, title, sub=None):
+    d = make_data(mk)
+    trs = ""
+    for c in d["cats"]:
+        kt, (sp, lo) = type_prices(mk, c), d["rng"][c]
+        b = BADGE[badge(mk, c)]
+        trs += (f'<tr><th scope="row">{E(P["keyTypes"][c]["label"])}<span class="badge {b[0]}">{b[1]}</span></th>'
+                f'<td>{span_money(sp)}</td><td>{span_money(lo)}</td><td class="dealer">{span_money(kt["dealer"])}</td></tr>')
+    tag = "" if P.get("confirmed") else '<span class="est-tag">Estimates</span>'
+    sub = sub or f"Cut and programmed at your car, key included. {tag} You get an exact price by text before anything is booked."
+    return f"""    <section class="prices" aria-labelledby="prices-title">
+      <div class="sechead"><h2 id="prices-title">{E(title)}</h2><p>{sub}</p></div>
+      <div class="tablewrap"><table class="pricetable">
+        <thead><tr><th scope="col">Key</th><th scope="col">Spare (you have a key)</th><th scope="col">All keys lost</th><th scope="col" class="dealer">Dealer usually</th></tr></thead>
+        <tbody>{trs}</tbody>
+      </table></div>
+    </section>"""
+
+
+def model_links(r, mk, mods):
+    return "".join(f'<li><a href="{r}{model_url(mk, m["model"])}"><b>{E(mk)} {E(m["model"])}</b><span>{year_text(m["y0"], m["y1"])}'
+                   f'{" · from " + money(m["low"]) if m["low"] else ""}</span></a></li>' for m in mods)
+
+
+def fcc_links(r, fccs):
+    return "".join(f'<li><a href="{r}fcc/{slug(f)}/"><b>{E(f)}</b><span>{E(FCC_INFO[f]["noun"])} · {E(FCC_INFO[f]["makes_text"])}</span></a></li>'
+                   for f in fccs if f in FCC_INFO)
+
+
+def service_ld(name, area, low, high):
+    return {"@context": "https://schema.org", "@type": "Service", "name": name, "serviceType": "Car key replacement",
+            "provider": business_ld(), "areaServed": [{"@type": "City", "name": c} for c in ([area] if area else CITIES)],
+            "offers": {"@type": "AggregateOffer", "priceCurrency": "CAD", "lowPrice": low, "highPrice": high}}
+
+
+def make_faqs(mk, d, city=None):
+    where = city or f"{BASE_CITY} and the GTA"
+    smart = d["rng"].get("smart")
+    top = d["fccs"][:3]
+    f = [
+        (f"How much is a {mk} key in {where}?",
+         f"A spare {mk} key starts around {money(d['low'])}{EST}, cut and programmed at your car with the key included." +
+         (f" A push-to-start {mk} smart key is {span_money(smart[0])} as a spare and {span_money(smart[1])} if every key is lost." if smart else "") +
+         " The exact price depends on the year, so send the form or a photo of your key."),
+        (f"Can you program a {mk} key fob in {where}?",
+         f"Yes for most {mk} models, at your car. If it is one we cannot do, we tell you up front and connect you with a locksmith who can."),
+        (f"Do I have to go to the {mk} dealer?",
+         f"No. A dealer usually needs the car brought in, or towed in if no key works. We cut and program {mk} keys where the car is parked."),
+        (f"I bought a {mk} fob online. Will it work?",
+         f"Only if the FCC ID, part number and frequency match your car." + (f" Common {mk} FCC IDs are {', '.join(top)}." if top else "") +
+         " Text us a photo of the fob and your year before you buy, and we tell you if it will program."),
+    ]
+    if city:
+        f.append((f"How fast can you get to me in {city}?", f"We are based in {BASE_CITY} and drive to {city}. Tell us when you need it, and we tell you when we can be there when we text the price."))
+    return f
+
+
+def fcc_section(r, title_id, title, fccs, sub=""):
+    if not fccs:
+        return ""
+    return f"""    <section class="related" aria-labelledby="{title_id}">
+      <div class="sechead"><h2 id="{title_id}">{title}</h2>{f'<p>{sub}</p>' if sub else ''}</div>
+      <ul class="linkgrid tall">{fcc_links(r, fccs)}</ul>
+    </section>"""
+
+
+# ---------- make pages ----------
+def build_make(mk):
+    path = f"keys/{slug(mk)}/"
+    r = "../../"
+    d = make_data(mk)
+    hero = f"""      {crumbs_html(r, [("Keys", "keys/"), (mk, None)])}
+      <h1>{E(mk)} car keys</h1>
+      <p class="hero-lede">Keys for {len(d['models'])} {E(mk)} models from {d['y0']} to {d['y1']}, cut and programmed at your car anywhere in the GTA.{f' Spare keys from <b>{money(d["low"])}</b>{EST}.' if d['low'] else ''}</p>
+      <div class="hero-ctas"><a class="btn btn-accent" href="#quote">Get my price</a><a class="btn btn-line light" href="{r}?make={quote(mk)}#check">Check my exact key</a></div>"""
+    faqs = make_faqs(mk, d)
+    body = f"""{make_price_table(mk, f"What a {mk} key costs") if d['cats'] else ''}
+    <section class="related" aria-labelledby="mods-title">
+      <div class="sechead"><h2 id="mods-title">Pick your {E(mk)}</h2><p>Every key for your model by year, with photos, FCC IDs and prices.</p></div>
+      <ul class="linkgrid tall">{model_links(r, mk, d['models'])}</ul>
+    </section>
+{fcc_section(r, "fcc-title", f"{E(mk)} key fobs by FCC ID", d['fccs'][:12], "The FCC ID is printed on the back of the fob or under the battery cover.")}
+{leadform(r, f"Get your {mk} key made", "Tell us your model, year and where the car is. We text you a price.", mk + " ")}
+{faq_html(faqs)}
+{near_links(r, mk)}"""
+    ld = [crumbs_ld([("Home", ""), ("Keys", "keys/"), (mk, path)]), faq_ld(faqs)]
+    if d["cats"]:
+        ld.append(service_ld(f"{mk} key replacement", None, min(v[0][0] for v in d["rng"].values()), max(v[1][1] for v in d["rng"].values())))
+    page(path, f"{mk} Car Key Replacement in {BASE_CITY} & GTA | Keyify",
+         f"{mk} key replacement and fob programming at your car in {BASE_CITY} and the GTA. {len(d['models'])} models with every key by year" +
+         (f", spare keys from {money(d['low'])}" if d['low'] else "") + ". Instant estimate, price by text.",
+         body, ld, hero, ("?make=%s#check" % quote(mk), "Check my key"))
+    return path
+
+
+# ---------- make + city pages ----------
+def build_make_city(mk, city):
+    path = f"areas/{slug(city)}/{slug(mk)}/"
+    r = "../../../"
+    d = make_data(mk)
+    pop = sorted(d["models"], key=lambda m: -m["n"])[:16]
+    faqs = make_faqs(mk, d, city)
+    others = "".join(f'<li><a href="{r}areas/{slug(c)}/{slug(mk)}/">{E(mk)} keys in {c}</a></li>' for c in CITIES if c != city)
+    other_makes = "".join(f'<li><a href="{r}areas/{slug(city)}/{slug(m)}/">{m} keys in {city}</a></li>' for m in CITY_MAKES if m != mk)
+    top = d["fccs"][:2]
+    hero = f"""      {crumbs_html(r, [("Areas", None), (city, f"areas/{slug(city)}/"), (mk, None)])}
+      <h1>{E(mk)} keys in {city}</h1>
+      <p class="hero-lede">Spare {E(mk)} keys, lost keys and fob programming, made at your car.{f' Spare keys from <b>{money(d["low"])}</b>{EST}.' if d['low'] else ''} {E(CITY_NOTES.get(city, ''))}</p>
+      <div class="hero-ctas"><a class="btn btn-accent" href="#quote">Get my price</a><a class="btn btn-line light" href="{r}?make={quote(mk)}#check">Check my {E(mk)} key</a></div>"""
+    fob_note = (" (often " + E(" or ".join(top)) + ")") if top else ""
+    body = f"""{make_price_table(mk, f"{mk} key prices in {city}") if d['cats'] else ''}
+    <section class="services" aria-labelledby="svc-title">
+      <div class="sechead"><h2 id="svc-title">{E(mk)} key jobs we do in {city}</h2><p>Everything is done at your car. No tow, no dealer visit.</p></div>
+      <div class="svc-grid">
+        <div class="svc reveal"><h3>Spare {E(mk)} key</h3><p>Still have one key? A second is cut and programmed in one visit, the cheapest time to get it done.</p></div>
+        <div class="svc reveal"><h3>All keys lost</h3><p>No {E(mk)} key left? A new one is made at the car in {city}. Have your ownership and ID ready.</p></div>
+        <div class="svc reveal"><h3>Program a fob you bought</h3><p>Bought a {E(mk)} fob online? We program it if the FCC ID{fob_note} and part number match.</p></div>
+        <div class="svc reveal"><h3>Broken {E(mk)} fob</h3><p>Cracked shell, worn buttons or a dead fob. Often a new shell or battery, not a new key.</p></div>
+      </div>
+    </section>
+    <section class="related" aria-labelledby="mods-title">
+      <div class="sechead"><h2 id="mods-title">Popular {E(mk)} models</h2><p>See every key for your model with photos and prices. <a href="{r}keys/{slug(mk)}/">All {len(d['models'])} {E(mk)} models</a></p></div>
+      <ul class="linkgrid tall">{model_links(r, mk, pop)}</ul>
+    </section>
+{leadform(r, f"Get a {mk} key made in {city}", "Tell us your model, year and where the car is. We text you a price.", mk + " ")}
+{faq_html(faqs)}
+{fcc_section(r, "fcc-title", f"Common {E(mk)} key fobs", d['fccs'][:8])}
+    <section class="related" aria-labelledby="oth-title">
+      <div class="sechead"><h2 id="oth-title">More near {city}</h2></div>
+      <ul class="linkgrid">{other_makes}{others}</ul>
+    </section>"""
+    ld = [crumbs_ld([("Home", ""), (city, f"areas/{slug(city)}/"), (mk, path)]), faq_ld(faqs), business_ld(city)]
+    if d["cats"]:
+        ld.append(service_ld(f"{mk} key replacement in {city}", city, min(v[0][0] for v in d["rng"].values()), max(v[1][1] for v in d["rng"].values())))
+    page(path, f"{mk} Key Replacement & Programming in {city} | Keyify",
+         f"{mk} key fob replacement and programming in {city}, made at your car." +
+         (f" Spare {mk} keys from {money(d['low'])}{EST}." if d['low'] else "") + " Lost all keys? No tow. Instant estimate, price by text.",
+         body, ld, hero, ("?make=%s#check" % quote(mk), "Check my key"))
+    return path
+
+
+# ---------- FCC ID pages ----------
+FCC_ROWS = defaultdict(list)
+for _r in rows:
+    if is_fcc(category(_r["keyType"]), _r["fcc"]):
+        FCC_ROWS[_r["fcc"].upper()].append(_r)
+
+
+def _fcc_info(f, rs):
+    cards = OrderedDict()
+    cars = defaultdict(set)
+    for x in sorted(rs, key=lambda x: (x["make"], x["model"])):
+        k = (key_title(x["keyType"]), x["chip"], x["frequency"], x.get("buttons", ""))
+        g = cards.setdefault(k, {"years": set(), "parts": [], "kt": x["keyType"], "make": x["make"], "photo": None, "n": 0})
+        yrs = range(int(x["yearFrom"]), int(x["yearTo"]) + 1)
+        g["years"].update(yrs)
+        g["n"] += 1
+        cars[(x["make"], x["model"])].update(yrs)
+        for p in re.split(r"[;,]\s*", x.get("partNumber", "")):
+            if p and p not in g["parts"]:
+                g["parts"].append(p)
+        g["photo"] = g["photo"] or photo_for(x["keyType"], f, g["parts"])
+    cards = OrderedDict(sorted(cards.items(), key=lambda kv: -kv[1]["n"]))
+    first = next(iter(cards.values()))
+    c = category(first["kt"])
+    kp = key_price(first["make"], c, f, first["parts"], "")
+    tp = type_prices(first["make"], c)
+    mks = list(OrderedDict.fromkeys(m for m, _ in sorted(cars, key=lambda k: -len(cars[k]))))
+    if len(mks) == 1:
+        makes_text = mks[0]
+    elif len(mks) <= 3:
+        makes_text = ", ".join(mks[:-1]) + " and " + mks[-1]
+    else:
+        makes_text = ", ".join(mks[:3]) + " and more"
+    ys = [y for v in cars.values() for y in v]
+    return {"cards": cards, "cars": cars, "cat": c, "noun": NOUN[c], "makes": mks, "makes_text": makes_text,
+            "spare": [kp[0]] * 2 if kp else tp["spare"], "lost": [kp[1]] * 2 if kp else tp["lost"], "dealer": tp["dealer"],
+            "y0": min(ys), "y1": max(ys), "n": len(rs)}
+
+
+FCC_INFO = {f: _fcc_info(f, rs) for f, rs in FCC_ROWS.items()}
+
+
+def build_fcc(f):
+    i = FCC_INFO[f]
+    path = f"fcc/{slug(f)}/"
+    r = "../../"
+    cars = sorted(i["cars"].items(), key=lambda kv: (kv[0][0], kv[0][1]))
+    one_car = f"{cars[0][0][0]} {cars[0][0][1]}" if len(cars) == 1 else ""
+    car_list = "".join(f'<li><a href="{r}{model_url(mk, md)}"><b>{E(mk)} {E(md)}</b><span>{year_text(min(y), max(y))}</span></a></li>' for (mk, md), y in cars)
+    card_html = ""
+    for (title, chip, freq, buttons), g in i["cards"].items():
+        c = category(g["kt"])
+        yrs = sorted(g["years"])
+        specs = f'<div class="spec"><span class="spec-label">FCC ID</span><span class="spec-value">{E(f)}</span></div>'
+        if chip and chip.lower() != "unknown":
+            specs += f'<div class="spec"><span class="spec-label">Chip</span><span class="spec-value">{E(chip.upper().replace("-", " "))}</span></div>'
+        if freq:
+            specs += f'<div class="spec"><span class="spec-label">Frequency</span><span class="spec-value">{E(freq)}</span></div>'
+        n = re.match(r"(\d+)-button", g["kt"], re.I)
+        if buttons:
+            btns = f'<p class="buttons"><strong>{n.group(1) + " buttons:" if n else "Buttons:"}</strong> {E(" · ".join(b.strip() for b in buttons.split(",")))}</p>'
+        else:
+            btns = f'<p class="buttons"><strong>{n.group(1)} buttons</strong></p>' if n else ""
+        parts = f'<p class="parts"><strong>Part #:</strong> {E(" · ".join(g["parts"][:4]))}</p>' if g["parts"] else ""
+        img = f'<img class="keyphoto" src="{r}{g["photo"]}" alt="{E(f)} {E(title)}" width="360" height="360" loading="lazy" onerror="this.remove()">' if g["photo"] else ""
+        kp = key_price(g["make"], c, f, g["parts"], chip)
+        tp = type_prices(g["make"], c)
+        pr = {"spare": [kp[0]] * 2 if kp else tp["spare"], "lost": [kp[1]] * 2 if kp else tp["lost"]}
+        rng = lambda v: money(v[0]) if v[0] == v[1] else f"{money(v[0])}–{money(v[1])}"
+        q = lambda s: E(json.dumps({"vehicle": one_car, "key": f'{P["keyTypes"][c]["label"]} ({f})', "situation": s, "low": pr[s][0], "high": pr[s][1]}))
+        card_html += f"""        <div class="card reveal{' hasphoto' if img else ''}">
+          {img}
+          <span class="years">{year_text(yrs[0], yrs[-1])}</span>
+          <h2>{E(title)}</h2>
+          {btns}
+          <div class="specs">{specs}</div>
+          {parts}
+          <div class="cardprice"><a href="#quote" data-quote="{q('spare')}"><span>Spare</span><b>{rng(pr['spare'])}</b></a><a href="#quote" data-quote="{q('lost')}"><span>All keys lost</span><b>{rng(pr['lost'])}</b></a></div>
+        </div>
+"""
+    top_cars = sorted(cars, key=lambda kv: -len(kv[1]))[:6]
+    more = ", ".join(f"{mk} {md} ({year_text(min(y), max(y))})" for (mk, md), y in top_cars)
+    extra = len(cars) - 6
+    faqs = [
+        (f"How much is a {f} key fob in Canada?",
+         f"In the GTA, a {f} {i['noun']} costs about {span_money(i['spare'])} as a spare, key included, cut and programmed at your car{EST}. If every key is lost it is about {span_money(i['lost'])}. Dealers usually charge {span_money(i['dealer'])}."),
+        (f"Which cars use {f}?", f"{more}{f' and {extra} more' if extra > 0 else ''}. The list above has every model and year. Always confirm with your VIN, because the part number and frequency have to match too."),
+        (f"I bought a {f} online. Can you program it?",
+         "Often, yes, if the FCC ID, part number and frequency match your car. Some cheap or used fobs will not program. Text us a photo of the fob and your car's year before you book."),
+        ("Where do I find the FCC ID on my key?", "On the back of the fob or inside it under the battery cover, printed small after \"FCC ID:\". Remotes sold online list it in the title."),
+    ]
+    rel = Counter()
+    for m in i["makes"][:3]:
+        for g in make_data(m)["fccs"][:10]:
+            if g != f:
+                rel[g] += 1
+    related = fcc_section(r, "rel-title", f"Other {E(i['makes'][0])} key fobs", [g for g, _ in rel.most_common(12)])
+    tag = "Estimate. " if not P.get("confirmed") else ""
+    hero = f"""      {crumbs_html(r, [("FCC IDs", "fcc/"), (f, None)])}
+      <h1>{E(f)} {E(i['noun'])}: price and cars it fits</h1>
+      <p class="hero-lede">Used on {E(i['makes_text'])} from {i['y0']} to {i['y1']}. Cut and programmed at your car in {BASE_CITY} and the GTA for about <b>{span_money(i['spare'])}</b>{EST}.</p>
+      <div class="hero-ctas"><a class="btn btn-accent" href="#quote">Get my price</a><a class="btn btn-line light" href="#fits">See the cars it fits</a></div>"""
+    body = f"""    <section class="prices" aria-labelledby="cost-title">
+      <div class="sechead"><h2 id="cost-title">What a {E(f)} key costs</h2><p>{tag}Key included, cut and programmed at your car. Exact price by text before anything is booked.</p></div>
+      <div class="statrow"><div><span>Spare (you have a key)</span><b>{span_money(i['spare'])}</b></div><div><span>All keys lost</span><b>{span_money(i['lost'])}</b></div><div class="dealer"><span>Dealer usually</span><b>{span_money(i['dealer'])}</b></div></div>
+    </section>
+    <section class="modelkeys" aria-labelledby="keys-title">
+      <div class="sechead"><h2 id="keys-title">The {E(f)} key</h2><p>Tap a price to start your request.</p></div>
+      <div class="cards">
+{card_html}      </div>
+    </section>
+    <section class="related" id="fits" aria-labelledby="fits-title">
+      <div class="sechead"><h2 id="fits-title">Cars that use {E(f)}</h2><p>{len(cars)} model{'s' if len(cars) != 1 else ''}. Confirm with your VIN before buying a key.</p></div>
+      <ul class="linkgrid tall">{car_list}</ul>
+    </section>
+    <section class="bought" aria-labelledby="bought-title">
+      <div class="sechead"><h2 id="bought-title">Bought a {E(f)} online?</h2><p>We can usually program it at your car if the FCC ID, part number and frequency match. Send a photo of the new fob and your old key first, so you know before you book.</p></div>
+      {photo_btn("fcc", "photobtn")}
+    </section>
+{leadform(r, f"Get a {f} key made", "Tell us your car, year and where it is. We text you a price.", one_car)}
+{faq_html(faqs)}
+{related}"""
+    ld = [crumbs_ld([("Home", ""), ("FCC IDs", "fcc/"), (f, path)]), faq_ld(faqs),
+          service_ld(f"{f} {i['noun']} cutting and programming", None, min(i["spare"]), max(i["lost"]))]
+    page(path, f"{f} Key Fob Price in Canada & Cars It Fits | Keyify",
+         f"{f} {i['noun']} for {i['makes_text']}: about {span_money(i['spare'])} for a spare in the GTA{EST}, cut and programmed at your car. Every car it fits by year.",
+         body, ld, hero, ("#fits", "Cars it fits"), vehicle=one_car)
+    return path
+
+
+FCC_SEARCH_JS = """    <script>
+    (function () {
+      var q = document.getElementById("fccq"), none = document.querySelector(".fccnone");
+      q.addEventListener("input", function () {
+        var v = q.value.toLowerCase().replace(/[^a-z0-9]/g, ""), any = false;
+        document.querySelectorAll(".makeblock").forEach(function (b) {
+          var shown = 0;
+          b.querySelectorAll("li").forEach(function (li) { var ok = !v || li.dataset.f.indexOf(v) > -1; li.hidden = !ok; if (ok) shown++; });
+          b.hidden = !shown; if (shown) any = true;
+        });
+        none.hidden = any;
+        document.querySelector(".jump").hidden = !!v;
+      });
+    })();
+    </script>"""
+
+
+def build_fcc_index():
+    by_make = defaultdict(list)
+    for f, i in FCC_INFO.items():
+        for m in i["makes"]:
+            by_make[m].append(f)
+    blocks = ""
+    for mk in makes:
+        if mk not in by_make:
+            continue
+        fs = sorted(by_make[mk], key=lambda f: -FCC_INFO[f]["n"])
+        lis = "".join(f'<li data-f="{E(re.sub(r"[^a-z0-9]", "", f.lower()))}"><a href="{slug(f)}/"><b>{E(f)}</b><span>{E(FCC_INFO[f]["noun"])} · {year_text(FCC_INFO[f]["y0"], FCC_INFO[f]["y1"])}</span></a></li>' for f in fs)
+        blocks += f'<section class="makeblock" id="{slug(mk)}"><h2>{E(mk)}</h2><ul class="linkgrid tall">{lis}</ul></section>'
+    jump = "".join(f'<a href="#{slug(mk)}">{E(mk)}</a>' for mk in makes if mk in by_make)
+    body = f"""    <div class="fccsearch"><label for="fccq">Type the FCC ID from your fob</label><input id="fccq" type="search" placeholder="e.g. KR5V2X or HYQ14FBA" autocomplete="off" autocapitalize="characters"><p class="fccnone" hidden>No match. Check the letters, or <a href="#quote">send us a photo of the key</a>.</p></div>
+    <nav class="jump" aria-label="Makes">{jump}</nav>
+    {blocks}
+{FCC_SEARCH_JS}
+{leadform('../', 'Not sure which fob you have?', 'Tell us the car and send a photo. We text you back with the key and the price.')}"""
+    page("fcc/", "Car Key Fobs by FCC ID: Prices in Canada | Keyify",
+         f"Look up {len(FCC_INFO)} car key fob FCC IDs: which cars each one fits and what it costs in the GTA, cut and programmed at your car.",
+         body, [crumbs_ld([("Home", ""), ("FCC IDs", "fcc/")])],
+         f"""      {crumbs_html('../', [("FCC IDs", None)])}
+      <h1>Find your key fob by FCC ID</h1>
+      <p class="hero-lede">The FCC ID is printed on the back of your fob or under the battery cover. Look it up to see which cars it fits and what it costs in the GTA.</p>""")
+    return "fcc/"
+
+
+def build_404():
+    base = urlparse(SITE_URL).path or "/"
+    body = f"""    <section class="related">
+      <div class="sechead"><h2>Try one of these</h2></div>
+      <ul class="linkgrid"><li><a href="{base}#check">Check which key your car takes</a></li><li><a href="{base}keys/">Keys by make and model</a></li><li><a href="{base}fcc/">Key fobs by FCC ID</a></li><li><a href="{base}car-key-cost/">What a car key costs</a></li></ul>
+    </section>
+{leadform(base, 'Or just ask us', 'Tell us the car and where it is. We text you a price.')}"""
+    page("404/", "Page not found | Keyify", "This page is not here.", body, [],
+         """      <h1>That page isn't here.</h1>
+      <p class="hero-lede">The link may be old. Your key probably isn't lost, though.</p>""", ("#check", "Check my key"),
+         r=base, outfile="404.html", noindex=True)
 
 
 # ---------- all models ----------
 def build_index():
-    blocks = "".join(f'<section class="makeblock" id="{slug(mk)}"><h2>{E(mk)}</h2><ul class="linkgrid">' +
+    blocks = "".join(f'<section class="makeblock" id="{slug(mk)}"><h2><a href="{slug(mk)}/">{E(mk)}</a></h2><ul class="linkgrid">' +
                      "".join(f'<li><a href="../{model_url(mk, md)}">{E(md)}</a></li>' for md in mds) + "</ul></section>"
                      for mk, mds in makes.items())
     jump = "".join(f'<a href="#{slug(mk)}">{E(mk)}</a>' for mk in makes)
@@ -686,8 +1107,17 @@ def build_index():
 def patch_home():
     p = os.path.join(ROOT, "index.html")
     s = open(p, encoding="utf-8").read()
-    for name, content in [("form", leadform("")), ("footer", footer("")), ("mobilebar", mobilebar("", "#check", "Check my key"))]:
+    for name, content in [("form", leadform("")), ("footer", footer("")), ("mobilebar", mobilebar("", "#check", "Check my key")),
+                          ("photo", photo_btn("checker", "photolink") + "<span>Not sure? We can tell from a photo.</span>")]:
         s = re.sub(r"<!-- @%s -->.*?<!-- /@%s -->" % (name, name), lambda m: f"<!-- @{name} -->\n{content}\n  <!-- /@{name} -->", s, flags=re.S)
+    # Web address and Search Console tag (from the go-live settings at the top).
+    s = re.sub(r'(<link rel="canonical" href=")[^"]*', lambda m: m.group(1) + SITE_URL, s)
+    s = re.sub(r'(<meta property="og:url" content=")[^"]*', lambda m: m.group(1) + SITE_URL, s)
+    s = re.sub(r'https://[^"\s]*?images/og\.jpg', lambda m: SITE_URL + "images/og.jpg", s)
+    s = re.sub(r'("@type":"Locksmith","name":"Keyify","url":")[^"]*', lambda m: m.group(1) + SITE_URL, s)
+    s = re.sub(r'\n  <meta name="google-site-verification"[^>]*>', "", s)
+    if GSC_VERIFY:
+        s = re.sub(r'(<link rel="canonical"[^>]*>)', lambda m: m.group(1) + f'\n  <meta name="google-site-verification" content="{E(GSC_VERIFY)}">', s, count=1)
     open(p, "w", encoding="utf-8").write(s)
 
 
@@ -695,6 +1125,9 @@ def build_sitemap(paths):
     urls = "".join(f"<url><loc>{SITE_URL}{p}</loc><lastmod>{TODAY}</lastmod></url>\n" for p in paths)
     open(os.path.join(ROOT, "sitemap.xml"), "w").write(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n')
     open(os.path.join(ROOT, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\nDisallow: /docs/\nDisallow: /scripts/\nDisallow: /tools/\nSitemap: {SITE_URL}sitemap.xml\n")
+    host = urlparse(SITE_URL).hostname or ""
+    if not host.endswith("github.io"):
+        open(os.path.join(ROOT, "CNAME"), "w").write(host + "\n")   # GitHub Pages custom domain
 
 
 def main():
@@ -705,13 +1138,27 @@ def main():
     for c in CITIES:
         build_city(c)
         paths.append(f"areas/{slug(c)}/")
+    for mk in makes:
+        paths.append(build_make(mk))
+    mc = 0
+    for c in CITIES:
+        for mk in CITY_MAKES:
+            paths.append(build_make_city(mk, c))
+            mc += 1
+    slugs = Counter(slug(f) for f in FCC_INFO)
+    assert max(slugs.values()) == 1, "two FCC IDs share a page address"
+    for f in sorted(FCC_INFO):
+        paths.append(build_fcc(f))
+    paths.append(build_fcc_index())
+    build_404()
     build_guides()
     build_partners()
     build_index()
     paths += ["keys/", "car-key-cost/", "lost-car-keys/", "smart-key-replacement/", "for-locksmiths/"]
     patch_home()
     build_sitemap(paths)
-    print(f"Built {len(models)} model pages, {len(CITIES)} city pages, 3 guides, partner page, keys index, sitemap ({len(paths)} URLs).")
+    print(f"Built {len(models)} model pages, {len(makes)} make pages, {len(CITIES)} city pages, {mc} make + city pages, "
+          f"{len(FCC_INFO)} FCC ID pages, 3 guides, partner page, keys index, 404, sitemap ({len(paths)} URLs).")
 
 
 if __name__ == "__main__":

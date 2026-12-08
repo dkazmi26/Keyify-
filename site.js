@@ -6,6 +6,37 @@
   // <a data-call> and <a data-text> stay hidden until a number is set.
   document.querySelectorAll("[data-call]").forEach(a => { if (S.phone) { a.href = "tel:" + S.phone; a.hidden = false; } });
   document.querySelectorAll("[data-text]").forEach(a => { if (smsNum) { a.href = "sms:" + smsNum; a.hidden = false; } });
+  // "Text a photo of your key": opens a text (or WhatsApp) with a message ready, so the
+  // customer only attaches the photo. With no number set yet, it opens the photo field
+  // in the job form instead, so the button always does something useful.
+  const isPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const photoMsg = () => {
+    const v = (document.querySelector("form[data-lead] [name=vehicle]") || {}).value || document.body.dataset.vehicle || "";
+    return "Hi Keyify, here is a photo of my key." + (v ? " My car is a " + v + "." : " My car is a ");
+  };
+  const photoHref = () => {
+    if (smsNum && (isPhone || !S.whatsapp)) return "sms:" + smsNum + "?&body=" + encodeURIComponent(photoMsg());
+    if (S.whatsapp) return "https://wa.me/" + S.whatsapp + "?text=" + encodeURIComponent(photoMsg());
+    return "";
+  };
+  document.querySelectorAll("[data-photo]").forEach(a => {
+    const lbl = a.querySelector("[data-photo-label]");
+    if (!photoHref() && lbl) lbl.textContent = a.dataset.fallback || "Send a photo of your key";
+    a.addEventListener("click", e => {
+      const href = photoHref();
+      if (window.track) window.track("photo_tapped", { where: a.dataset.where || "", via: href ? (href.startsWith("sms:") ? "sms" : "whatsapp") : "form" });
+      if (href) { a.href = href; return; }
+      e.preventDefault();
+      const form = document.querySelector("form[data-lead=job]");
+      if (!form) return;
+      const ex = form.querySelector("details.extras"), file = form.querySelector("[name=photo]");
+      if (ex) ex.open = true;
+      (form.closest("section") || form).scrollIntoView({ behavior: "smooth", block: "start" });
+      if (file) file.click();
+    });
+    if (photoHref()) a.href = photoHref();
+    else a.href = "#quote";
+  });
   document.querySelectorAll("[data-phone-text]").forEach(el => { if (S.phone) { el.textContent = S.phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3"); el.hidden = false; } });
 
   // Phone action bar: hidden while the key check or a job form is on screen.

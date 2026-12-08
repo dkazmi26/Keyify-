@@ -13,9 +13,9 @@
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let P = null;
   let KP = {};
-  fetch("data/pricing.json?v=47").then(r => r.json()).then(j => { P = j; render(); }).catch(() => {});
+  fetch("data/pricing.json?v=48").then(r => r.json()).then(j => { P = j; render(); }).catch(() => {});
   // Each key's own [spare, all keys lost] price, by "<group>|<FCC ID or part>" (data/key-prices.json).
-  fetch("data/key-prices.json?v=47").then(r => r.json()).then(j => { KP = j.prices || {}; if (P) render(); }).catch(() => {});
+  fetch("data/key-prices.json?v=48").then(r => r.json()).then(j => { KP = j.prices || {}; if (P) render(); }).catch(() => {});
 
   // keyType text from the data -> one of the price groups in pricing.json.
   function category(keyType) {
