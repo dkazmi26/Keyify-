@@ -1,0 +1,41 @@
+{
+  "_readme": "Prices for the instant estimate, in Canadian dollars. Each key's own price is in data/key-prices.json (blank cost online + labour, from the GTA pricing spreadsheet, Dec 2026). The ranges below are the fallback when a key has no price there, and what the guide and city pages quote: spare/lost = the middle 80% of the per-key prices (mainstream makes), dealer = published GTA/Ontario dealer ranges. Run scripts/build_pages.py again after changing either file. Set confirmed to true once these are your real prices; until then the site says 'estimate'.",
+  "confirmed": false,
+  "currency": "CAD",
+  "keyTypes": {
+    "smart": { "label": "Smart key (push-to-start)", "spare": [230, 350], "lost": [370, 490], "broken": [60, 180], "dealer": [400, 800] },
+    "remotehead": { "label": "Remote head key", "spare": [160, 190], "lost": [270, 300], "broken": [50, 150], "dealer": [300, 500] },
+    "flip": { "label": "Flip key", "spare": [160, 220], "lost": [270, 330], "broken": [50, 150], "dealer": [300, 500] },
+    "transponder": { "label": "Transponder key", "spare": [125, 135], "lost": [235, 245], "broken": [80, 180], "dealer": [200, 400] },
+    "remote": { "label": "Keyless entry remote", "spare": [85, 115], "lost": [85, 115], "broken": [40, 120], "dealer": [180, 350] },
+    "blade": { "label": "Emergency blade", "spare": [40, 45], "lost": [70, 75], "broken": [40, 90], "dealer": [60, 150] },
+    "metal": { "label": "Metal key (no chip)", "spare": [20, 30], "lost": [80, 100], "broken": [15, 40], "dealer": [20, 50] }
+  },
+  "european": {
+    "_readme": "European makes: used when a key has no own price, and for the dealer comparison.",
+    "makes": ["Alfa Romeo", "Audi", "BMW", "Fiat", "Jaguar", "Land Rover", "MINI", "Mercedes-Benz", "Porsche", "Saab", "Volkswagen", "Volvo"],
+    "keyTypes": {
+      "smart": { "spare": [345, 410], "lost": [685, 750], "dealer": [700, 1400] },
+      "remotehead": { "spare": [285, 300], "lost": [595, 610], "dealer": [600, 1000] },
+      "flip": { "spare": [290, 335], "lost": [600, 645], "dealer": [600, 1000] },
+      "transponder": { "spare": [245, 250], "lost": [555, 560], "dealer": [400, 800] },
+      "remote": { "spare": [150, 300], "lost": [150, 300], "dealer": [300, 600] },
+      "blade": { "spare": [40, 45], "lost": [70, 75], "dealer": [100, 250] },
+      "metal": { "spare": [20, 30], "lost": [80, 100], "dealer": [30, 80] }
+    }
+  },
+  "situations": {
+    "spare": { "label": "I need a spare", "note": "Cheapest time to get a key: you still have one that works." },
+    "lost": { "label": "I lost all my keys", "note": "Made at the car. No tow to the dealer. Have your ownership and ID ready." },
+    "broken": { "label": "Key broken / fob not working", "note": "Often a battery, a cracked shell or a reprogram, not a whole new key. We check first." },
+    "checking": { "label": "Just checking", "note": "Prices for a spare. A spare costs far less than replacing your last key." }
+  },
+  "dealerExtra": { "lost": [100, 200], "_note": "Added to the dealer price when all keys are lost (tow to the dealer)." },
+  "onsite": {
+    "_readme": "Decides the badge. First matching rule wins; anything that matches no rule says 'We'll confirm'. result: onsite = 'Usually done on-site, same day'; partner = 'May need a partner locksmith or the dealer'. These starting rules are Danish's to check against what his KM100E and XP005L really cover.",
+    "rules": [
+      { "makes": ["BMW", "Mercedes-Benz", "Audi", "Volkswagen", "Porsche", "Land Rover", "Jaguar", "Volvo", "MINI", "Alfa Romeo", "Saab"], "types": ["smart", "flip", "remotehead"], "result": "partner" },
+      { "makes": ["Toyota", "Lexus", "Scion", "Honda", "Acura", "Hyundai", "Genesis", "Kia", "Nissan", "Infiniti", "Ford", "Lincoln", "Mercury", "Chevrolet", "GMC", "Buick", "Cadillac", "Pontiac", "Saturn", "Chrysler", "Dodge", "Jeep", "Ram", "Fiat", "Mazda", "Subaru", "Mitsubishi"], "types": ["transponder", "remotehead", "flip", "remote", "blade", "metal"], "result": "onsite" }
+    ]
+  }
+}
