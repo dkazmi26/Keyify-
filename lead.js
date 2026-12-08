@@ -98,7 +98,8 @@
 
       const data = new FormData(form);
       const subjectBits = [data.get("vehicle"), data.get("situation") || data.get("service")].filter(Boolean);
-      data.set("_subject", form.dataset.lead === "partner" ? `Partner sign-up: ${data.get("name")}` : `New key job: ${subjectBits.join(", ")}`);
+      const kind = form.dataset.lead;
+      data.set("_subject", kind === "partner" ? `Partner sign-up: ${data.get("name")}` : kind === "dealer" ? `Dealer lot pricing: ${data.get("business") || data.get("name")}` : `New key job: ${subjectBits.join(", ")}`);
       const btn = form.querySelector("[type=submit]");
       let sent = false;
       if (S.formReady) {
@@ -109,7 +110,7 @@
         btn.disabled = false; btn.textContent = btn.dataset.label || "Send";
         if (!sent) { err.hidden = false; err.textContent = "That did not send. Try again, or use the text button below."; }
       }
-      window.track && window.track(form.dataset.lead === "partner" ? "partner_form_sent" : "form_sent", { sent, page: form.dataset.lead });
+      window.track && window.track(kind === "job" ? "form_sent" : kind + "_form_sent", { sent, page: kind });
       if (S.formReady && !sent) return;
       showDone(form, done, data, sent);
     });
@@ -133,11 +134,12 @@
     if (S.whatsapp) alt.push(`<a class="btn btn-line" data-where="confirm" href="https://wa.me/${S.whatsapp}?text=${encodeURIComponent(text)}">WhatsApp</a>`);
     if (S.phone) alt.push(`<a class="btn btn-line" data-where="confirm" href="tel:${S.phone}">Call now</a>`);
     if (!sent && S.email) alt.push(`<a class="btn btn-line" href="mailto:${S.email}?subject=${encodeURIComponent("Car key job")}&body=${encodeURIComponent(text)}">Email it</a>`);
-    const partner = form.dataset.lead === "partner";
+    const partner = form.dataset.lead !== "job";
+    const dealer = form.dataset.lead === "dealer";
     done.innerHTML =
       `<span class="done-tick" aria-hidden="true">✓</span>` +
-      `<h3>${sent ? (partner ? "Thanks, you're on the list." : "Got it. We're on it.") : (partner ? "Almost there." : "Your job is ready to send.")}</h3>` +
-      (sent ? `<p>${partner ? "We'll be in touch when a job comes up in your area." : "We text you a price shortly. Nothing is booked until you say yes."}</p>`
+      `<h3>${sent ? (dealer ? "Thanks. Your price list is on the way." : partner ? "Thanks, you're on the list." : "Got it. We're on it.") : (partner ? "Almost there." : "Your job is ready to send.")}</h3>` +
+      (sent ? `<p>${dealer ? "We text you lot pricing shortly." : partner ? "We'll be in touch when a job comes up in your area." : "We text you a price shortly. Nothing is booked until you say yes."}</p>`
             : `<p>${alt.length ? "Tap below to send it to us now." : "This form is in preview mode and isn't connected yet."}</p>`) +
       (partner ? "" : `<dl class="jobsummary">${rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>`) +
       (partner ? "" : `<ol class="next"><li>We look at your car and key.</li><li>You get a price by text.</li><li>Say yes and we come to the car.</li></ol>`) +

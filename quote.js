@@ -13,9 +13,9 @@
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let P = null;
   let KP = {};
-  fetch("data/pricing.json?v=48").then(r => r.json()).then(j => { P = j; render(); }).catch(() => {});
+  fetch("data/pricing.json?v=49").then(r => r.json()).then(j => { P = j; render(); }).catch(() => {});
   // Each key's own [spare, all keys lost] price, by "<group>|<FCC ID or part>" (data/key-prices.json).
-  fetch("data/key-prices.json?v=48").then(r => r.json()).then(j => { KP = j.prices || {}; if (P) render(); }).catch(() => {});
+  fetch("data/key-prices.json?v=49").then(r => r.json()).then(j => { KP = j.prices || {}; if (P) render(); }).catch(() => {});
 
   // keyType text from the data -> one of the price groups in pricing.json.
   function category(keyType) {
@@ -43,7 +43,9 @@
   const money = n => "$" + Math.round(n).toLocaleString("en-CA");
   window.KEYIFY = { category, money };
 
-  const state = { situation: "", cat: "" };
+  // The hero's "What happened?" tiles (extras.js) set the starting situation.
+  const state = { situation: window.KEYIFY_START || "", cat: "" };
+  document.addEventListener("keyify:start", e => { state.situation = e.detail; render(); });
 
   function cats() {
     const order = ["smart", "remotehead", "flip", "transponder", "remote", "blade", "metal"];

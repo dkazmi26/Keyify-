@@ -40,7 +40,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE_URL = "https://dkazmi26.github.io/Keyify-/"
 # Google Search Console "HTML tag" code: just the content="..." part. Blank = no tag.
 GSC_VERIFY = ""
-V = "48"                                            # cache number, same as index.html
+V = "49"                                            # cache number, same as index.html
 TODAY = datetime.date.today().isoformat()
 BASE_CITY = "Mississauga"
 CITIES = ["Mississauga", "Brampton", "Oakville", "Toronto", "Etobicoke", "Milton", "Vaughan", "Burlington"]
@@ -188,10 +188,10 @@ def head(r, title, desc, path, extra_ld=None, noindex=False, vehicle=""):
   <meta property="og:url" content="{url}">
   <meta property="og:image" content="{SITE_URL}images/og.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#f5f3ee">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{r}style.css?v={V}">
   <!-- Analytics: paste the Plausible or Google Analytics tag here (see analytics.js). -->
   {ld}
@@ -208,17 +208,54 @@ def photo_btn(where, cls="photobtn", label="Text a photo of your key", fallback=
             f'{CAMERA}<span data-photo-label>{E(label)}</span></a>')
 
 
-def nav(r):
-    return f"""    <nav class="nav">
-      <a class="logo" href="{r}"><i aria-hidden="true"></i>Keyify</a>
+def nav(r, cta="#quote"):
+    return f"""  <header class="top">
+    <nav class="nav" aria-label="Main">
+      <a class="logo" href="{r or './'}"><i aria-hidden="true"></i>Keyify</a>
       <div class="navlinks">
         <a href="{r}#check">Key check</a>
         <a href="{r}car-key-cost/">Prices</a>
         <a href="{r}lost-car-keys/">Lost keys</a>
-        <a href="{r}for-locksmiths/">For locksmiths</a>
-        <a class="navcta" href="#quote">Get a quote</a>
+        <a href="{r}fcc/">Fob lookup</a>
+        <a href="{r}for-dealers/">For dealers</a>
+        <a class="navcta" href="{cta}">Get a price</a>
       </div>
-    </nav>"""
+    </nav>
+  </header>"""
+
+
+def topstrip(r):
+    return f'  <a class="topstrip" href="{r}lost-car-keys/"><b>Lost your last key?</b> <span class="long">Don\'t tow it. We make a new one where the car is parked &rarr;</span><span class="short">We come to the car &rarr;</span></a>'
+
+
+def types_html(r=""):
+    """Home page "Which key do you have?" cards with starting prices from pricing.json."""
+    items = [("transponder", "transponder-key-ho05.jpg", "Transponder key", "Metal key with a chip in the head. Most cars from the late 90s on."),
+             ("remotehead", "4-button-remote-head-key-pn-35118-t2a-a60.jpg", "Remote head key", "Key and remote in one piece. Buttons on the head."),
+             ("flip", "3-button-flip-key-2adpxtrf198.jpg", "Flip key", "The blade folds into the fob and flips out."),
+             ("smart", "4-button-smart-key-pn-89904-53651.jpg", "Smart key", "Push-to-start. Stays in your pocket."),
+             ("remote", "2-button-keyless-entry-remote-hyq12aba.jpg", "Remote only", "Locks the doors. The car starts with a separate key.")]
+    cards = "".join(f"""        <a class="ktype reveal" href="{r}car-key-cost/">
+          <img src="{r}images/{img}?v={V}" alt="{E(t)}" width="360" height="360" loading="lazy">
+          <h3>{E(t)}</h3><p>{E(d)}</p>
+          <span class="from">Spare from <b>{money(P['keyTypes'][c]['spare'][0])}</b></span>
+        </a>
+""" for c, img, t, d in items)
+    tag = "" if P.get("confirmed") else " Estimates."
+    return f"""    <section class="types" aria-labelledby="types-title">
+      <div class="sechead">
+        <h2 id="types-title">Which key do you have?</h2>
+        <p>Every car key is one of these. Starting prices in the GTA, key included, cut and programmed at your car.{tag}</p>
+      </div>
+      <div class="type-row">
+{cards}      </div>
+    </section>"""
+
+
+def areas_html(r=""):
+    cities = "".join(f'<li><a href="{r}areas/{slug(c)}/"><b>{c}</b><span>{E(CITY_NOTES[c].split(".")[0])}</span></a></li>' for c in CITIES)
+    return f'        <ul class="linkgrid tall">{cities}</ul>'
+
 
 
 def leadform(r, title="Get this key made", sub="Tell us what you need. We text you back with a price.", vehicle=""):
@@ -292,12 +329,12 @@ def footer(r):
     areas = "".join(f'<li><a href="{r}areas/{slug(c)}/">{c}</a></li>' for c in CITIES)
     return f"""  <footer class="foot">
     <div class="foot-grid">
-      <div class="foot-brand"><a class="logo" href="{r}"><i aria-hidden="true"></i>Keyify</a>
+      <div class="foot-brand"><a class="logo" href="{r or './'}"><i aria-hidden="true"></i>Keyify</a>
         <p>Mobile car keys in Mississauga and the GTA. Cut and programmed at your car.</p>
         <p><a data-call data-where="footer" hidden><span data-phone-text hidden></span></a></p></div>
       <div><h3>Popular cars</h3><ul>{pop}<li><a href="{r}keys/">All makes and models</a></li></ul></div>
       <div><h3>Areas</h3><ul>{areas}</ul></div>
-      <div><h3>Guides</h3><ul><li><a href="{r}car-key-cost/">What a car key costs</a></li><li><a href="{r}lost-car-keys/">Lost your car keys?</a></li><li><a href="{r}smart-key-replacement/">Smart key replacement</a></li><li><a href="{r}fcc/">Key fobs by FCC ID</a></li><li><a href="{r}for-locksmiths/">For locksmiths</a></li></ul></div>
+      <div><h3>Guides</h3><ul><li><a href="{r}car-key-cost/">What a car key costs</a></li><li><a href="{r}lost-car-keys/">Lost your car keys?</a></li><li><a href="{r}smart-key-replacement/">Smart key replacement</a></li><li><a href="{r}fcc/">Key fobs by FCC ID</a></li><li><a href="{r}for-dealers/">For car dealers</a></li><li><a href="{r}for-locksmiths/">For locksmiths</a></li></ul></div>
     </div>
     <p class="foot-legal">Key details come from listings and have not been checked against every car. Confirm with your VIN before buying. Prices shown are estimates until confirmed by text.</p>
   </footer>"""
@@ -369,8 +406,9 @@ def page(path, title, desc, body, ld, hero_inner, first=("#check", "Check my key
         r = "../" * path.count("/")
     hero_photo = f'\n      <p class="hero-photo">{photo_btn("hero", "photolink")}<span>Not sure which key? We can tell from a photo.</span></p>' if photo else ""
     out = head(r, title, desc, path, ld, noindex, vehicle) + f"""
-  <section class="hero subhero">
+{topstrip(r)}
 {nav(r)}
+  <section class="subhero">
     <div class="subhero-in">
 {hero_inner}{hero_photo}
     </div>
@@ -1088,6 +1126,61 @@ def build_404():
          r=base, outfile="404.html", noindex=True)
 
 
+# ---------- for car dealers ----------
+def build_dealers():
+    faqs = [
+        ("Do you come to our lot?", f"Yes. We are based in {BASE_CITY} and drive to lots across the GTA. Several cars in one visit is the most efficient for both of us."),
+        ("Can you make a key for a car with no key at all?", "For most makes and years, yes, at the car. Auction cars with no key are a common job."),
+        ("How does pricing work for a lot?", "Tell us the makes you usually stock and roughly how many keys a month. We send back one price list per key type, so you can price it into the car."),
+        ("What if it's a car you can't do?", "We tell you up front and send it to a trusted locksmith or the dealer, so nothing sits waiting on us."),
+    ]
+    body = """    <section class="pitch">
+      <div class="pitch-grid">
+        <div class="svc reveal"><h3>Second keys</h3><p>Buyers expect two keys. A spare made on the lot is cheaper than a dealer appointment.</p></div>
+        <div class="svc reveal"><h3>No key at all</h3><p>Auction and trade-in cars with no key. Made at the car, no tow.</p></div>
+        <div class="svc reveal"><h3>One price list</h3><p>Prices per key type for your makes, so you can plan the cost into each car.</p></div>
+        <div class="svc reveal"><h3>Several cars, one visit</h3><p>Send a list with VINs and we come once for the batch.</p></div>
+      </div>
+    </section>
+    <section id="quote" class="quote" aria-labelledby="quote-title" data-hidebar data-leadwrap>
+      <div class="quote-head">
+        <h2 id="quote-title">Get lot pricing</h2>
+        <p class="quote-sub">Tell us about your lot. We reply with a price list by text.</p>
+        <ul class="quote-points"><li>Takes a minute</li><li>No contract</li><li>Pay per key</li></ul>
+        <div class="quote-call"><a class="btn btn-line" data-call data-where="dealer" hidden>Call</a><a class="btn btn-line" data-text data-where="dealer" hidden>Text</a></div>
+      </div>
+      <form data-lead="dealer" novalidate>
+        <div class="formgrid">
+          <div class="field"><label for="d-name">Your name</label><input id="d-name" name="name" type="text" autocomplete="name" required></div>
+          <div class="field"><label for="d-biz">Dealership or lot</label><input id="d-biz" name="business" type="text" autocomplete="organization"></div>
+          <div class="field"><label for="d-phone">Phone</label><input id="d-phone" name="phone" type="tel" autocomplete="tel" required></div>
+          <div class="field"><label for="d-area">Where is the lot?</label><input id="d-area" name="area" type="text" placeholder="City or postal code" required></div>
+        </div>
+        <fieldset class="chips">
+          <legend>Keys needed per month</legend>
+          <label><input type="radio" name="volume" value="1-5" checked><span>1 to 5</span></label>
+          <label><input type="radio" name="volume" value="6-15"><span>6 to 15</span></label>
+          <label><input type="radio" name="volume" value="16+"><span>16 or more</span></label>
+          <label><input type="radio" name="volume" value="Not sure"><span>Not sure</span></label>
+        </fieldset>
+        <div class="field"><label for="d-makes">Makes you usually stock <span class="opt">(optional)</span></label><input id="d-makes" name="makes" type="text" placeholder="e.g. Honda, Toyota, Hyundai, Ford"></div>
+        <div class="field"><label for="d-notes">Anything else <span class="opt">(optional)</span></label><input id="d-notes" name="notes" type="text" placeholder="e.g. 3 cars waiting now, one with no key"></div>
+        <p class="formerror" hidden></p>
+        <button type="submit" class="btn btn-accent btn-wide" data-label="Send me lot pricing">Send me lot pricing</button>
+        <p class="fineprint">Your number is only used to reply about your lot.</p>
+      </form>
+      <div class="thanks" hidden aria-live="polite"></div>
+    </section>
+""" + faq_html(faqs)
+    page("for-dealers/", f"Car Keys for Dealers & Used Car Lots in {BASE_CITY} & GTA | Keyify",
+         "Second keys and all-keys-lost for used car dealers in the GTA, made on your lot. One price list for your makes.",
+         body, [crumbs_ld([("Home", ""), ("For dealers", "for-dealers/")]), faq_ld(faqs), business_ld()],
+         f"""      {crumbs_html('../', [("For dealers", None)])}
+      <h1>Car keys for dealers and used car lots.</h1>
+      <p class="hero-lede">Second keys and cars with no key, made on your lot anywhere in the GTA. One price list, no driving cars around.</p>
+      <div class="hero-ctas"><a class="btn btn-accent" href="#quote">Get lot pricing</a></div>""", ("", "Keyify home"), "Get pricing", photo=False)
+
+
 # ---------- all models ----------
 def build_index():
     blocks = "".join(f'<section class="makeblock" id="{slug(mk)}"><h2><a href="{slug(mk)}/">{E(mk)}</a></h2><ul class="linkgrid">' +
@@ -1108,7 +1201,8 @@ def patch_home():
     p = os.path.join(ROOT, "index.html")
     s = open(p, encoding="utf-8").read()
     for name, content in [("form", leadform("")), ("footer", footer("")), ("mobilebar", mobilebar("", "#check", "Check my key")),
-                          ("photo", photo_btn("checker", "photolink") + "<span>Not sure? We can tell from a photo.</span>")]:
+                          ("photo", photo_btn("checker", "photolink") + "<span>Not sure? We can tell from a photo.</span>"),
+                          ("header", nav("", "#check")), ("types", types_html("")), ("areas", areas_html(""))]:
         s = re.sub(r"<!-- @%s -->.*?<!-- /@%s -->" % (name, name), lambda m: f"<!-- @{name} -->\n{content}\n  <!-- /@{name} -->", s, flags=re.S)
     # Web address and Search Console tag (from the go-live settings at the top).
     s = re.sub(r'(<link rel="canonical" href=")[^"]*', lambda m: m.group(1) + SITE_URL, s)
@@ -1153,12 +1247,13 @@ def main():
     build_404()
     build_guides()
     build_partners()
+    build_dealers()
     build_index()
-    paths += ["keys/", "car-key-cost/", "lost-car-keys/", "smart-key-replacement/", "for-locksmiths/"]
+    paths += ["keys/", "car-key-cost/", "lost-car-keys/", "smart-key-replacement/", "for-locksmiths/", "for-dealers/"]
     patch_home()
     build_sitemap(paths)
     print(f"Built {len(models)} model pages, {len(makes)} make pages, {len(CITIES)} city pages, {mc} make + city pages, "
-          f"{len(FCC_INFO)} FCC ID pages, 3 guides, partner page, keys index, 404, sitemap ({len(paths)} URLs).")
+          f"{len(FCC_INFO)} FCC ID pages, 3 guides, partner and dealer pages, keys index, 404, sitemap ({len(paths)} URLs).")
 
 
 if __name__ == "__main__":
